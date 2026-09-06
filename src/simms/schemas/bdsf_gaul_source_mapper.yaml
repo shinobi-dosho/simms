@@ -26,17 +26,17 @@ parameters:
     required: true
   stokes_q:
     info: Stokes Q
-    alias: null
+    alias: Total_Q
     units: Jy
     ptype: flux
   stokes_u:
     info: Stokes U
-    alias: null
+    alias: Total_U
     units: Jy
     ptype: flux
   stokes_v:
     info: Stokes V
-    alias: null
+    alias: Total_V
     units: Jy
     ptype: flux
   emaj:
@@ -59,9 +59,9 @@ parameters:
     alias: null
     units: Hz
     ptype: frequency
-  cont_coeff_1: 
+  cont_coeff_1:
     info: Spectral index term (second order term)
-    alias: null
+    alias: Spec_Indx
     units: null
     ptype: number
   cont_coeff_2:

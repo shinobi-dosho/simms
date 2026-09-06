@@ -1,0 +1,119 @@
+info: "Mapper for PyBDSF SRL (source-list) catalogues: maps SRL catalogue columns to the simms sky model schema using the 'alias' fields. Use with the --ascii-species option of simms skysim."
+
+parameters:
+  name:
+    info: Source name/label
+    alias: Source_id
+    units: null
+    ptype: string
+  ra:
+    info: Right ascension
+    alias: RA
+    units: deg
+    ptype: longitude
+    required: true
+  dec:
+    info: Declination
+    alias: DEC
+    units: deg
+    ptype: latitude
+    required: true
+  stokes_i:
+    info: Stokes I
+    alias: Total_flux
+    units: Jy
+    ptype: flux
+    required: true
+  stokes_q:
+    info: Stokes Q
+    alias: Total_Q
+    units: Jy
+    ptype: flux
+  stokes_u:
+    info: Stokes U
+    alias: Total_U
+    units: Jy
+    ptype: flux
+  stokes_v:
+    info: Stokes V
+    alias: Total_V
+    units: Jy
+    ptype: flux
+  emaj:
+    info: Major axis; default units
+    alias: Maj
+    units: deg
+    ptype: angle
+  emin:
+    info: Minor axis; default units [deg]
+    alias: Min
+    units: deg
+    ptype: angle
+  pa:
+    info: Position angle; default units
+    alias: PA
+    units: deg
+    ptype: angle
+  cont_reffreq:
+    info: Continuum reference frequency; default units
+    alias: null
+    units: Hz
+    ptype: frequency
+  cont_coeff_1:
+    info: Spectral index term (second order term)
+    alias: Spec_Indx
+    units: null
+    ptype: number
+  cont_coeff_2:
+    info: Spectral curvature term (third order term)
+    alias: null
+    units: null
+    ptype: number
+  cont_coeff_3:
+    info: Spectral log-parabolic term (fourth order term)
+    alias: null
+    units: null
+    ptype: number
+  line_peak:
+    info: Observed frequency of the line peak (line centre). Takes precedence
+          over line_restfreq/line_redshift when both are given.
+    alias: null
+    units: Hz
+    ptype: frequency
+  line_width:
+    info: Line FWHM in the observed frame; default units
+    alias: null
+    units: Hz
+    ptype: frequency
+  line_restfreq:
+    info: Line rest frequency. Used with line_redshift to derive the observed
+          line centre when line_peak is not given.
+    alias: null
+    units: Hz
+    ptype: frequency
+  line_redshift:
+    info: Source redshift; shifts line_restfreq to the observed frame
+          (observed centre = line_restfreq / (1 + line_redshift)). Default 0.
+    alias: null
+    units: null
+    ptype: number
+  transient_start:
+    info: Beginning of transient event relative to observation start; default units
+    alias: null
+    units: s
+    ptype: time
+  transient_period:
+    info:  Total time of transient event, including ingress and egress
+    alias: null
+    units: s
+    ptype: time
+  transient_ingress:
+    info: Duration of ingress; default units
+    alias: null
+    units: s
+    ptype: time
+  transient_absorb:
+    info: Maximum fractional flux decrease during the transit
+    alias: null
+    units: null
+    ptype: number
