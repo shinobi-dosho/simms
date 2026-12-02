@@ -39,7 +39,8 @@ component lists) and telescope layout/schema YAML, and reads/writes
 - MS I/O goes through `dask-ms`/`python-casacore`; simms treats
   MS/FITS/catalogue metadata as untrusted input and expects it to fail
   clearly (not silently misinterpret) when required fields are missing -- see
-  the *MS conventions* section of [`CLAUDE.md`](CLAUDE.md).
+  the [MS conventions](https://simms.readthedocs.io/en/latest/concepts/ms-conventions.html)
+  doc page.
 
 If you find a way around any of these guarantees, it's a security issue --
 please report it as above.

@@ -169,7 +169,9 @@ the average:
 The frequency derivative is fixed, so the bandwidth factor costs one
 :math:`\mathrm{sinc}` per row and source; the time derivative is the fringe
 rate of a baseline turning with the Earth at the phase-centre declination, and
-is evaluated per channel.  Both factors are exactly 1 at the phase centre.
+is evaluated per channel.  Both factors are exactly 1 at the phase centre,
+and :math:`\mathrm{sinc}` is even, so neither depends on the overall sign
+convention of ``uvw``.
 This is the standard first-order treatment: the average is taken about the
 channel and dump centres, so only the amplitude changes, and it holds while the
 fringe rate is constant across one integration.
