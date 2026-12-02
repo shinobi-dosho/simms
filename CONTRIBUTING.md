@@ -17,8 +17,8 @@ image, or otherwise process real observations — those belong to the tools buil
 for them. A feature that would turn simms into a processing package is out of
 scope, however useful.
 
-Read [`AGENTS.md`](https://github.com/shinobi-dosho/simms/blob/main/AGENTS.md) before touching anything under
-*MS conventions* — those are load-bearing and easy to get wrong.
+Read the [MS conventions](https://simms.readthedocs.io/en/latest/concepts/ms-conventions.html)
+before touching Measurement Set I/O — they are load-bearing and easy to get wrong.
 
 ## Ways to contribute
 
@@ -61,7 +61,11 @@ uv run --group tests python -m pytest
   `python_files = ["*_tests.py"]`) -- a `test_foo.py` will not be collected.
 - Temp MSs/files/dirs should go through `tests.InitTest`
   (`random_named_file`/`random_named_directory`), which registers them for
-  cleanup, rather than hand-rolled `tempfile` usage.
+  cleanup, rather than hand-rolled `tempfile` usage. They are created under
+  pytest's own basetemp, never inside the repo, so a hard-killed run cannot
+  dirty the working tree. When a writer expands one name into several files
+  (`write_beam_fits_cattery` turns a prefix into eight), pass the derived
+  names to `InitTest.register(...)` or they leak.
 - Heavy or optional dependencies are opt-in dependency groups, guarded with
   `pytest.importorskip`, so the default run stays light. For example, the
   CASA round-trip test needs the `casa` group:
@@ -89,9 +93,7 @@ uv run --group tests python -m pytest
 
 The package works with `casacore` Measurement Sets and has a few load-bearing
 conventions around metadata (telescope-name column, phase vs. pointing
-centre, spectral frame) -- see the *MS conventions* section of
-[`CLAUDE.md`](https://github.com/shinobi-dosho/simms/blob/main/CLAUDE.md) (also
-readable as `AGENTS.md`) and the
+centre, spectral frame, STRING columns) -- see the
 [MS conventions doc page](https://simms.readthedocs.io/en/latest/concepts/ms-conventions.html)
 before touching MS I/O code.
 
@@ -125,7 +127,8 @@ Write clear, descriptive commit messages explaining *why* a change is made.
 
 Provenance for an assistant-assisted commit goes in a commit trailer and never
 in the PR description — see
-[*Attribution: commit trailers yes, PR trailers no*](https://github.com/shinobi-dosho/simms/blob/main/AGENTS.md#attribution-commit-trailers-yes-pr-trailers-no).
+[*Attribution: commit trailers yes, PR trailers no*](https://github.com/shinobi-dosho/.github/blob/main/AGENTS.md#attribution-commit-trailers-yes-pr-trailers-no)
+in the organisation-wide conventions.
 
 ## Versioning and releases
 
