@@ -50,12 +50,8 @@ def brute_force_vis(sources, uvw, freqs, ncorr, polarisation, linear_basis):
         em = np.sin(src.dec) * np.cos(DEC0) - np.cos(src.dec) * np.sin(DEC0) * np.cos(dra)
         en = np.sqrt(1 - el * el - em * em) - 1
 
-        stokes = [getattr(src, f"stokes_{x}", 0.0) for x in "iquv"]
-        # In the circular basis the ascii stokes_q/u/v columns are read as V/Q/U.
-        if linear_basis:
-            i_, q_, u_, v_ = stokes
-        else:
-            i_, v_, q_, u_ = stokes
+        # The catalogue columns name Stokes parameters independently of feed basis.
+        i_, q_, u_, v_ = [getattr(src, f"stokes_{x}", 0.0) for x in "iquv"]
 
         # emaj, emin are FWHM angles; the visibility of an elliptical Gaussian is
         # the Fourier transform of the image-plane Gaussian, evaluated from its

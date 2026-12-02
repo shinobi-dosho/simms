@@ -307,7 +307,9 @@ class ASCIISource:
         - For transient sources, a logistic lightcurve is applied. The lightcurve
           only scales the spectrum, so it is applied as a separable factor here.
         """
-        self.stokes = StokesData([getattr(self, f"stokes_{x}", 0) for x in "iquv"], linear_basis=linear_basis)
+        # StokesData's circular layout expects IVQU, while the source stores named fields.
+        stokes_order = "iquv" if linear_basis else "ivqu"
+        self.stokes = StokesData([getattr(self, f"stokes_{x}", 0) for x in stokes_order], linear_basis=linear_basis)
         if self.is_line:
             specfunc = gauss_1d
             # The line centre is the observed peak frequency when given;
