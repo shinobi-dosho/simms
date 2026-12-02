@@ -104,40 +104,25 @@ def test_finalise_point_vs_extended_and_polarisation():
     assert s2.is_polarised is True
 
 
-def test_circular_polarisation_errors():
-    schema = load_default_schema()
-    # Circular polarisation polarised (I, Q, U specified)
-    src = ASCIISource(schema)
-    for k, v in {
-        "ra": 0,
-        "dec": 0,
-        "stokes_i": 2.0,
-        "stokes_q": 0.5,
-        "stokes_u": 0.1,
-        "stokes_v": 0.01,
-        "emaj": "0.1",
-        "emin": "0.05",
-    }.items():
-        src.set_source_param(k, v)
+@pytest.mark.parametrize(
+    ("linear_basis", "ncorr", "expected"),
+    [
+        (True, 2, [2.5, 1.5]),
+        (True, 4, [2.5, 0.1 + 0.01j, 0.1 - 0.01j, 1.5]),
+        (False, 2, [2.01, 1.99]),
+        (False, 4, [2.01, 0.5 + 0.1j, 0.5 - 0.1j, 1.99]),
+    ],
+)
+def test_brightness_matrix_preserves_stokes_labels(linear_basis, ncorr, expected):
+    src = ASCIISource(load_default_schema())
+    for key, value in {"ra": 0, "dec": 0, "stokes_i": 2.0, "stokes_q": 0.5, "stokes_u": 0.1, "stokes_v": 0.01}.items():
+        src.set_source_param(key, value)
     src.finalise()
 
-    freqs = [1e6, 1.2e6, 1.3e6]
-    bmatrix = src.get_brightness_matrix(chan_freqs=freqs, ncorr=2, linear_basis=True)
-    assert pytest.approx(src.stokes.I, abs=1e-6) == src.stokes_i
+    freqs = np.array([1e6, 1.2e6, 1.3e6])
+    brightness = src.get_brightness_matrix(chan_freqs=freqs, ncorr=ncorr, linear_basis=linear_basis)
 
-    # check as if basis was circular. This should fail
-    with pytest.raises(AssertionError):
-        assert pytest.approx(src.stokes.V, abs=1e-6) == src.stokes_q
-        assert pytest.approx(src.stokes.Q, abs=1e-6) == src.stokes_u
-        assert pytest.approx(src.stokes.U, abs=1e-6) == src.stokes_v
-    assert bmatrix.shape == (2, 3)
-
-    # set correct basis, it should work now
-    bmatrix = src.get_brightness_matrix(chan_freqs=freqs, ncorr=4, linear_basis=False)
-    assert pytest.approx(src.stokes.V, abs=1e-6) == src.stokes_q
-    assert pytest.approx(src.stokes.Q, abs=1e-6) == src.stokes_u
-    assert pytest.approx(src.stokes.U, abs=1e-6) == src.stokes_v
-    assert bmatrix.shape == (4, 3)
+    np.testing.assert_allclose(brightness, np.repeat(np.array(expected)[:, None], len(freqs), axis=1))
 
 
 def test_finalise_transient_field_validation():
