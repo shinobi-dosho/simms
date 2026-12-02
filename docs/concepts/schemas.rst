@@ -3,8 +3,9 @@
 Schemas
 =======
 
-Sky model and cab schemas are declared as YAML files under
-``src/simms/schemas/`` and used to validate/clickify CLI parameters (see
+The sky-model schema and the catalogue mappers are YAML files under
+``src/simms/schemas/``. CLI options are not declared there: each subcommand's
+options come from the typed signature of its application function (see
 :doc:`../cli`).
 
 What an ASCII sky model looks like
