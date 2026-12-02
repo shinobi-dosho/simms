@@ -72,6 +72,10 @@ standard subtable needs an explicit descriptor, e.g.:
 
     xds_to_table(..., "{ms}::ANTENNA", columns=[col], descriptor="mssubtable('ANTENNA')")
 
+The ``object``-dtype rule is for ``dask-ms`` arrays. A direct
+``casacore.tables.table.putcol`` call should be given a plain Python list of
+strings instead: the native converter can crash on a numpy ``object`` array.
+
 MOUNT column
 -------------
 
