@@ -1,7 +1,7 @@
 [project]
 name = "simms"
-version = "3.0.2"
-description = "Simms 3.0. Tool for end-to-end simulations of radio inteferometer observations"
+version = "4.0.0"
+description = "Simms: end-to-end simulations of radio interferometer observations"
 authors = [
     {name="Sphesihle Makhathini", email="sphemakh@gmail.com"},
     {name="Mika Naidoo", email="mika.naidoo25@gmail.com"},
