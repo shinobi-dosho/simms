@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it using these metadata."
 title: "simms"
 abstract: >-
-  Simms 3.0 -- a tool for end-to-end simulations of radio interferometer
+  Simms -- a tool for end-to-end simulations of radio interferometer
   observations. `telsim` builds a Measurement Set from a telescope layout;
   `skysim` predicts model visibilities from a sky model into it.
 type: software
@@ -25,7 +25,7 @@ authors:
   - family-names: "Simelane"
     given-names: "Senkhosi"
     email: "senkhxsi@gmail.com"
-version: "3.0.2"
+version: "4.0.0"
 license: Apache-2.0
 repository-code: "https://github.com/shinobi-dosho/simms"
 url: "https://simms.readthedocs.io"

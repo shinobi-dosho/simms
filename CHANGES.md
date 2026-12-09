@@ -1,4 +1,26 @@
-### 3.0.2 -> unreleased
+### 3.0.2 -> 4.0.0
+
+**Upgrading from 3.0.x.** These change what an existing script or recipe does;
+each is described in full below.
+
+- `skysim` predicts time- and bandwidth-smeared visibilities by default
+  (`--smearing analytic`). Pass `--smearing none` to reproduce 3.0.x models.
+- Stimela Ninja is no longer installed with simms. Recipes and dosho workflows
+  that use the simms steps need `pip install "simms[ninja]"`.
+- `telsim --startha` is now the local hour angle at the first integration
+  centre (it was a pi-radian, Greenwich, track-centre offset), and UVW is no
+  longer centred half a track before `TIME`.
+- `skysim --mode add/subtract` now reads `--column` when `--input-column` is
+  not given, instead of overwriting it.
+- `skysim --seed` is deprecated in favour of `--seed-noise`.
+- simms is released under Apache-2.0; 3.0.2 and earlier remain GPL-3.0-only.
+
+**All changes.**
+
+- `skysim`: fix ASCII sky models on circular-correlation MSs (`RR, RL, LR,
+  LL`). Q, U and V reached the brightness matrix as U, V and Q respectively,
+  so any polarised source was predicted wrongly; Stokes I and linear-basis
+  MSs were unaffected. See #249 and #252.
 
 - Correct `telsim --startha` to local hours at the first integration centre,
   including zero. Resolve the nearest occurrence to `--starttime` (or now),
