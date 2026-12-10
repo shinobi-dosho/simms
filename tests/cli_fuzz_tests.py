@@ -412,3 +412,28 @@ def test_simms_exceptions_share_a_base():
     strays = [cls.__name__ for cls in own if not issubclass(cls, SimmsError)]
     assert not strays, f"exceptions outside the SimmsError hierarchy: {strays}"
     assert issubclass(InvalidInputError, ValueError), "InvalidInputError must stay catchable as a ValueError"
+
+
+def test_log_level_controls_what_the_cli_prints(runner, tmp_path):
+    """--log-level reaches the terminal: INFO records print at INFO and are hidden at WARNING.
+
+    Logging configuration was left to the Ninja runner, so once Ninja became optional the
+    plain CLI printed no INFO/DEBUG record at all, whatever --log-level said.
+    """
+    args = ["telsim", "-tel", "meerkat", "-subrange", "0,3", "-nt", "2", "-nc", "2", "--nworkers", "1"]
+    info = run(runner, ["-ll", "info", *args, str(tmp_path / "info.ms")])
+    assert info.exit_code == 0, info.output
+    assert "telsim-INFO" in info.output and "successfully generated" in info.output
+
+    quiet = run(runner, ["-ll", "warning", *args, str(tmp_path / "quiet.ms")])
+    assert quiet.exit_code == 0, quiet.output
+    assert "INFO" not in quiet.output
+
+
+def test_cli_logging_is_removed_when_the_command_ends(runner, tmp_path):
+    import logging
+
+    args = ["telsim", "-tel", "meerkat", "-subrange", "0,3", "-nt", "2", "-nc", "2", "--nworkers", "1"]
+    assert run(runner, ["-ll", "debug", *args, str(tmp_path / "x.ms")]).exit_code == 0
+    for name in ("telsim", "skysim", "primary-beam", "simms"):
+        assert not [h for h in logging.getLogger(name).handlers if getattr(h, "_simms_cli", False)]

@@ -14,6 +14,21 @@ from simms.utilities import ObjDict, load_yaml
 log = logging.getLogger(BIN.telsim)
 
 
+# 1 Jy = 1e-26 W m^-2 Hz^-1.
+JY_PER_SI_FLUX_DENSITY = 1e26
+
+
+def sefd_from_tsys_over_eta(tsys_over_eta, dish_diameter):
+    """SEFD in Jy from Tsys/eta (K) and the dish diameter (m): 2 k (Tsys/eta) / (pi D^2 / 4).
+
+    ``2 k T / A`` is in W m^-2 Hz^-1; the noise code works in Jy, as every other SEFD source
+    (``--sefd``, a layout's ``sefd``) is given. Without the conversion the noise came out
+    ~1e26 times too small. Either argument may be a scalar or a per-antenna sequence.
+    """
+    area = np.pi * np.asarray(dish_diameter, dtype=float) ** 2 / 4
+    return 2 * k_B.value * np.asarray(tsys_over_eta, dtype=float) / area * JY_PER_SI_FLUX_DENSITY
+
+
 class Array:
     """
     The Array class has functions for converting from one coordinate system to another.
@@ -153,14 +168,14 @@ class Array:
                 self.sefd = sefd
 
         if self.tsys_over_eta and self.sefd is None:
-            self.sefd = 2 * k_B.value * self.tsys_over_eta / (np.pi * np.array(self.size) ** 2 / 4)
+            self.sefd = sefd_from_tsys_over_eta(self.tsys_over_eta, self.size)
 
         elif self.tsys_over_eta is None and self.sefd is None:
             tsys_over_eta = self.layout.get("tsys_over_eta", None)
             self.tsys_over_eta = tsys_over_eta
             if self.sensitivity_file and "tsys_over_eta" in sensitivity_data and "sefd" not in sensitivity_data:
                 self.tsys_over_eta = sensitivity_data["tsys_over_eta"]
-                self.sefd = list(2 * k_B.value * self.tsys_over_eta / (np.pi * np.array(self.size) ** 2 / 4))
+                self.sefd = list(sefd_from_tsys_over_eta(self.tsys_over_eta, self.size))
 
             if isinstance(sefd, float | int):
                 self.sefd = [sefd]
@@ -301,13 +316,16 @@ class Array:
         h0 = sample_times.sidereal_time("mean", longitude=0 * u.deg).to_value("rad") - ra0
         source_elevations = self.get_source_elevation(latitude, dec0, h0 + self.lon0)
 
-        # Transformation matrix
+        # ITRF baseline -> (u, v, w) (Thompson, Moran & Swenson eq. 4.1). The rows are
+        # orthonormal: w points at the phase centre, so |uvw| equals the baseline length.
+        # The w row used to carry the wrong sign on its X and Y terms, which made it
+        # non-orthogonal to v (v.w = sin 2*dec) and gave a wrong fringe rate to smearing.
         dec = np.ones(ntimes) * dec0
         transform_matrix = np.array(
             [
                 [np.sin(h0), np.cos(h0), np.zeros(ntimes)],
                 [-np.sin(dec) * np.cos(h0), np.sin(dec) * np.sin(h0), np.cos(dec)],
-                [-np.cos(dec) * np.cos(h0), np.cos(dec) * np.sin(h0), np.sin(dec)],
+                [np.cos(dec) * np.cos(h0), -np.cos(dec) * np.sin(h0), np.sin(dec)],
             ]
         )
 

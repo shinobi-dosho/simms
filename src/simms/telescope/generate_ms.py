@@ -395,7 +395,7 @@ def create_ms(
     sefd = telescope_array.sefd
     noise_freqs = telescope_array.noise_freqs
 
-    if sefd:
+    if sefd is not None and np.size(sefd) > 0:
         dummy_data = da.random.standard_normal(
             (num_rows, num_chans, num_corr), chunks=(num_row_chunks, num_chans, num_corr)
         ) + 1j * da.random.standard_normal(

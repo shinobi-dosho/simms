@@ -189,6 +189,45 @@ def _corr_basis(codes, what="Primary beam"):
     )
 
 
+def _ms_pol_basis(codes):
+    """'linear' or 'circular' when every CORR_TYPE code is in one feed basis, else None.
+
+    Unlike :func:`_corr_basis` this does not require the standard 2/4-correlation order:
+    the brightness basis only needs to know which feeds the correlations are made of.
+    Stokes (I, Q, U, V) or mixed codes say nothing about the feeds, so they give None.
+    """
+    codes = {int(c) for c in codes}
+    if codes and codes <= {9, 10, 11, 12}:  # XX XY YX YY
+        return "linear"
+    if codes and codes <= {5, 6, 7, 8}:  # RR RL LR LL
+        return "circular"
+    return None
+
+
+def _resolve_pol_basis(codes, requested):
+    """The brightness basis for an MS with these CORR_TYPE codes.
+
+    POLARIZATION.CORR_TYPE is the authority. ``--pol-basis`` is only consulted when it is
+    silent (Stokes or mixed codes), and contradicting it is an error: a circular MS used to
+    receive a linear coherency unless the flag was also given, with no warning.
+    """
+    from_ms = _ms_pol_basis(codes)
+    if from_ms is None:
+        if requested is None:
+            log.warning(
+                "POLARIZATION.CORR_TYPE %s does not identify a feed basis; assuming linear (set --pol-basis).",
+                list(codes),
+            )
+            return "linear"
+        return requested
+    if requested is not None and requested != from_ms:
+        raise RuntimeError(
+            f"--pol-basis {requested} contradicts the MS: POLARIZATION.CORR_TYPE {list(codes)} is {from_ms}. "
+            "Leave --pol-basis unset to use the MS's basis."
+        )
+    return from_ms
+
+
 class _BeamContext:
     """Everything needed to attach a primary beam to a prepared sky."""
 
@@ -494,7 +533,12 @@ def runit(opts):
     ra0, dec0 = radec0[0][0], radec0[0][1]
     ncorr = msds.DATA.data.shape[-1]
     vis_dtype = msds.DATA.data.dtype
-    linear_basis = opts.pol_basis == "linear"
+    if aterm_config:
+        with table(f"{ms}::POLARIZATION", ack=False) as pol:
+            corr_type = np.asarray(pol.getcell("CORR_TYPE", polarization_id)).ravel()
+    else:
+        corr_type = np.asarray(xds_from_table(f"{ms}::POLARIZATION")[0].CORR_TYPE.data[0].compute()).ravel()
+    linear_basis = _resolve_pol_basis(corr_type, opts.pol_basis) == "linear"
 
     # The corruption spec is loaded and validated up front, even when there is nothing
     # to corrupt: a malformed spec must fail here rather than let a noise-only run write
@@ -507,12 +551,7 @@ def runit(opts):
             # diagonal/full terms map correlation index to feed index by
             # position, so they need the correlations in a standard order. A
             # scalar gain reaches every correlation alike and does not.
-            if aterm_config:
-                with table(f"{ms}::POLARIZATION", ack=False) as pol:
-                    corr_type = pol.getcell("CORR_TYPE", polarization_id)
-            else:
-                corr_type = xds_from_table(f"{ms}::POLARIZATION")[0].CORR_TYPE.data[0].compute()
-            _corr_basis(list(np.asarray(corr_type).ravel()), what="Non-scalar RIME corruptions")
+            _corr_basis(list(corr_type), what="Non-scalar RIME corruptions")
     if spec is not None and spec.pointing is not None:
         if aterm_config:
             raise RuntimeError("--aterm-config cannot be combined with pointing-error corruptions.")
@@ -605,7 +644,7 @@ def runit(opts):
             ncorr=ncorr,
             polarisation=opts.polarisation or bool(beam_ctx),
             # Beams build the coherency in the linear feed basis (the MS-basis transform is
-            # folded into the beam Jones); otherwise honour the requested pol basis.
+            # folded into the beam Jones); otherwise use the MS's basis.
             linear_basis=beam_ctx.brightness_linear_basis if beam_ctx else linear_basis,
             unique_times=unique_times,
         )
@@ -744,8 +783,8 @@ def runit(opts):
                 fits_beam_mode = "average"
                 if not linear_basis:
                     # The model was built in the linear feed basis only for the a-term
-                    # path; the scalar power beam is basis-independent, so honour
-                    # --pol-basis again rather than silently returning linear correlations.
+                    # path; the scalar power beam is basis-independent, so use the MS's
+                    # basis again rather than silently returning linear correlations.
                     prepared = prepare_fits_sky(
                         fs, ra0, dec0, freqs, dfreq, ncorr, linear_basis=linear_basis, **prepare_kw
                     )
@@ -965,7 +1004,11 @@ def skysim_impl(
         description="Simulate all available Stokes parameters. If false, only Stokes I.",
         json_schema_extra={"param_meta": {"abbreviation": "pol"}},
     ),
-    pol_basis: Literal["linear", "circular"] = Field("linear", description="Polarization basis for the simulation."),
+    pol_basis: Literal["linear", "circular"] | None = Field(
+        None,
+        description="Feed basis of the MS correlations. Read from POLARIZATION.CORR_TYPE; give it only for an MS "
+        "whose CORR_TYPE does not say (e.g. Stokes correlations). A value contradicting CORR_TYPE is an error.",
+    ),
     pixel_tol: float = Field(
         1e-7,
         description="Minimum brightness for a pixel to be considered in direct Fourier transform.",
