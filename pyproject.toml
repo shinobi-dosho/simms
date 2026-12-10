@@ -1,6 +1,6 @@
 [project]
 name = "simms"
-version = "3.0.2"
+version = "3.0.3"
 description = "Simms 3.0. Tool for end-to-end simulations of radio inteferometer observations"
 authors = [
     {name="Sphesihle Makhathini", email="sphemakh@gmail.com"},
@@ -23,7 +23,7 @@ dependencies = [
     # 8.3.3 fixes the `click.edit()` advisory; simms never calls it, but the floor is
     # what a downstream resolver sees, and fitstoolz already requires it.
     "click>=8.3.3,<9.0",
-    "dask-ms[xarray]>=0.2.18,<1.0",
+    "dask-ms[xarray]>=0.2.18,<0.3",
     "ephem>=4.1,<5.0",
     "pydantic>=2.6",
     "pyyaml>=6.0",

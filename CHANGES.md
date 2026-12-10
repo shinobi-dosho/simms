@@ -1,4 +1,12 @@
-### 3.0.1 -> unreleased
+### 3.0.2 -> 3.0.3
+
+- Dependencies: cap `dask-ms` below 0.3. dask-ms 0.3.0 (November 2026) moves
+  its table writes onto an alpha `arcae` release, and a fresh install that
+  resolved it failed on the first `telsim` write with `ArrowInvalid: Number of
+  data dimensions 2 does not match number of column dimensions 3`. No code
+  changes.
+
+### 3.0.1 -> 3.0.2
 
 - `skysim`: `--row-chunks` is now an upper bound rather than a fixed chunk size.
   A fixed size tied the task count to the length of the MS, so a short track
