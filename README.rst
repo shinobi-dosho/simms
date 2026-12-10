@@ -1,6 +1,6 @@
-============
-simms 3.0
-============
+=====
+simms
+=====
 
 |Pypi Version|
 |Python Versions|  

@@ -15,7 +15,7 @@ The stable release is available on `PyPI <https://pypi.org/project/simms>`_:
 
 .. code-block:: console
 
-    $ pip install "simms>=3.0"
+    $ pip install "simms>=3.1"
 
 From GitHub
 -----------

@@ -1,4 +1,4 @@
-### 3.0.2 -> 4.0.0
+### 3.0.3 -> 3.1.0
 
 **Upgrading from 3.0.x.** These change what an existing script or recipe does;
 each is described in full below.
@@ -56,7 +56,7 @@ each is described in full below.
   an alpha `arcae` release, and a fresh install that resolved it failed on the
   first `telsim` write (`ArrowInvalid: Number of data dimensions 2 does not
   match number of column dimensions 3`). CI's wheel-install check now installs
-  with plain pip, as users do. Also released as 3.0.3.
+  with plain pip, as users do. Also in 3.0.3.
 
 - `skysim`: fix ASCII sky models on circular-correlation MSs (`RR, RL, LR,
   LL`). Q, U and V reached the brightness matrix as U, V and Q respectively,
@@ -351,6 +351,14 @@ each is described in full below.
   the same commit as `git+…@<sha>`) failed with a "conflicting URLs" error, and
   pip/uv diverged on the same requirements file. Downstream users can now pick
   their own stimela-ninja again.
+
+### 3.0.2 -> 3.0.3
+
+- Dependencies: cap `dask-ms` below 0.3. dask-ms 0.3.0 (November 2026) moves
+  its table writes onto an alpha `arcae` release, and a fresh install that
+  resolved it failed on the first `telsim` write with `ArrowInvalid: Number of
+  data dimensions 2 does not match number of column dimensions 3`. No code
+  changes. Released from the `maint/3.0.x` branch.
 
 ### 3.0.1 -> 3.0.2
 
