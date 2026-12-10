@@ -613,7 +613,7 @@ def test_pybdsf_srl_schema_parsing(params):
     schema_path = os.path.join(SCHEMADIR, "bdsf_srl_source_mapper.yaml")
     content = "\n".join(
         [
-            "#format: Source_id RA DEC Total_flux Maj Min PA Spec_Indx cont_reffreq",
+            "#format: Source_id RA DEC Total_flux DC_Maj DC_Min DC_PA Spec_Indx cont_reffreq",
             "0 0.0 -30.0 1.5 0.01 0.005 45.0 -0.7 1.42e9",
         ]
     )
@@ -624,6 +624,20 @@ def test_pybdsf_srl_schema_parsing(params):
     assert pytest.approx(src.stokes_i, abs=1e-12) == 1.5
     assert src.is_point is False
     assert pytest.approx(src.continuum_coefficients()[0], abs=1e-12) == -0.7
+    # The deconvolved sizes, as for the Gaussian list: the measured Maj/Min/PA include the
+    # restoring beam, which imaging the prediction would apply a second time.
+    assert src.emaj == pytest.approx(np.deg2rad(0.01))
+    assert src.emin == pytest.approx(np.deg2rad(0.005))
+    assert src.pa == pytest.approx(np.deg2rad(45.0))
+
+
+def test_pybdsf_srl_schema_rejects_the_convolved_size_columns(params):
+    from simms import SCHEMADIR
+
+    schema_path = os.path.join(SCHEMADIR, "bdsf_srl_source_mapper.yaml")
+    content = "#format: Source_id RA DEC Total_flux Maj Min PA\n0 0.0 -30.0 1.5 0.01 0.005 45.0\n"
+    with pytest.raises(ASCIISkymodelError, match="unknown fields"):
+        ASCIISkymodel(params.write_temp_file(content), source_schema_file=schema_path)
 
 
 def test_pybdsf_schema_with_polarisation(params):

@@ -112,9 +112,10 @@ renaming columns, pass the species name:
         --column DATA obs.ms
 
 PyBDSF can write either a Gaussian list (``catalog_type='gaul'``) or a source
-list (``catalog_type='srl'``). ``bdsf_gaul`` maps the deconvolved Gaussian
-sizes ``DC_Maj``/``DC_Min``/``DC_PA`` to simms's shape parameters; ``bdsf_srl``
-maps the measured source sizes ``Maj``/``Min``/``PA``. Both map ``Total_flux``,
+list (``catalog_type='srl'``). Both map the deconvolved sizes
+``DC_Maj``/``DC_Min``/``DC_PA`` to simms's shape parameters -- the measured
+``Maj``/``Min``/``PA`` include the restoring beam, which imaging the predicted
+visibilities would then apply a second time. Both map ``Total_flux``,
 ``RA``/``DEC``, ``Source_id`` and, when present, ``Total_Q``/``Total_U``/
 ``Total_V`` and ``Spec_Indx``.
 
