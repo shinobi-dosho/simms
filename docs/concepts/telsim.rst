@@ -10,16 +10,20 @@ the standard MS subtables (``ANTENNA``, ``FIELD``, ``SPECTRAL_WINDOW``,
 ``POINTING``, ...) with no visibility data yet -- that's what :doc:`skysim`
 fills in afterwards.
 
-Required inputs
-----------------
+Inputs
+------
 
-- **ms**: the name of the MS to create.
-- **telescope**: the telescope array layout (see ``simms telsim --list`` for
-  the bundled layouts under ``src/simms/telescope/layouts/``).
-- **direction**: the pointing direction, written to ``FIELD.PHASE_DIR`` /
+Only the MS name and ``--telescope`` are required; everything else has a
+default (``simms telsim --help`` lists them), though you will usually set:
+
+- **ms**: the name of the MS to create (required).
+- ``--telescope``: the telescope array layout (required; see
+  ``simms telsim --list`` for the bundled layouts under
+  ``src/simms/telescope/layouts/``).
+- ``--direction``: the pointing direction, written to ``FIELD.PHASE_DIR`` /
   ``POINTING.DIRECTION`` (see :doc:`ms-conventions` for why these differ).
-- **starttime**, **dtime**, **ntimes**: the observation's time grid.
-- **startfreq**, **dfreq**, **nchan**: the observation's frequency grid.
+- ``--starttime``, ``--dtime``, ``--ntime``: the observation's time grid.
+- ``--startfreq``, ``--dfreq``, ``--nchan``: the observation's frequency grid.
 
 Usage
 -----

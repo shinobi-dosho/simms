@@ -56,7 +56,7 @@ Three things to know when writing one:
 
 See :doc:`skysim` for what each source type models. A catalogue whose columns
 are named by another tool does not need converting by hand:
-``--ascii-species bdsf_gaul|aegean|wsclean`` maps those names onto this
+``--ascii-species bdsf_gaul|bdsf_srl|aegean|wsclean`` maps those names onto this
 schema. For column names of your own, copy ``source_schema.yaml``, fill in the
 ``alias`` fields, and pass it to ``--source-schema``.
 
@@ -94,8 +94,10 @@ WSClean sky model schema mapper
 Using a built-in mapper
 -------------------------
 
-To predict from a catalogue produced by PyBDSF, Aegean or WSClean without
-renaming columns, pass the species name:
+To predict from a catalogue produced by PyBDSF or Aegean, or a WSClean
+component table given a ``#format:`` header, without renaming columns, pass the
+species name. (PyBDSF's native ASCII output is read as is; a native WSClean
+component list is read with ``--wsclean-sky`` instead -- see below.)
 
 .. code-block:: console
 
@@ -136,9 +138,18 @@ can instead be read with ``--wsclean-sky``.
 Writing a custom mapper
 -------------------------
 
-If your catalogue uses different column names, copy ``source_schema.yaml`` and
-fill the ``alias`` field for each column you want to rename. For example, to
-read a file whose flux and major-axis columns are named ``flux`` and ``maj``:
+If your catalogue uses different column names, copy the whole of
+``source_schema.yaml`` (shown above) and change the ``alias`` of each column you
+want to rename. A schema file lists every field, under ``info:`` and
+``parameters:``, so it has to be a full copy rather than just the entries you
+change. To get a copy:
+
+.. code-block:: console
+
+    $ python -c "import shutil, simms; shutil.copy(f'{simms.SCHEMADIR}/source_schema.yaml', 'my_schema.yaml')"
+
+For example, to read a file whose flux and major-axis columns are named
+``flux`` and ``maj``, change these two entries under ``parameters:``:
 
 .. code-block:: yaml
 
@@ -154,7 +165,7 @@ read a file whose flux and major-axis columns are named ``flux`` and ``maj``:
       units: deg
       ptype: angle
 
-Save that as ``my_schema.yaml`` and run:
+and run:
 
 .. code-block:: console
 

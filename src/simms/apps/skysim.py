@@ -40,6 +40,7 @@ from simms.skymodel.mstools import (
 )
 from simms.skymodel.smearing import PHASE_TOL, Smearing, SubsampleSmearing, subsample_counts, worst_case_swings
 from simms.skymodel.wsclean_skies import prepare_wsclean_sky
+from simms.telescope.generate_ms import parse_frequency
 from simms.utilities import set_dask_workers
 
 log = logging.getLogger(BIN.skysim)
@@ -735,7 +736,8 @@ def runit(opts):
             backend=opts.predict_backend,
             spectrum=opts.fits_spectrum,
             spi_maps=opts.fits_spi,
-            ref_freq=opts.fits_ref_freq,
+            # Accepts units ("1.4GHz") like every other frequency option; a bare number is Hz.
+            ref_freq=None if opts.fits_ref_freq is None else parse_frequency(opts.fits_ref_freq, "fits-ref-freq"),
             spectrum_order=opts.fits_spectrum_order,
             interpolation=opts.fits_sky_interp,
         )
@@ -1013,9 +1015,10 @@ def skysim_impl(
         None,
         description="Spectral-index (and higher-order) coefficient maps, ordered c1, c2, ... Requires --fits-ref-freq.",
     ),
-    fits_ref_freq: float | None = Field(
+    fits_ref_freq: float | str | None = Field(
         None,
-        description="Reference frequency (Hz) of an analytic FITS spectrum. Defaults to the MS band centre.",
+        description="Reference frequency of an analytic FITS spectrum, e.g. 1.4GHz (a bare number is Hz). "
+        "Defaults to the MS band centre.",
         json_schema_extra={"param_meta": {"abbreviation": "frf"}},
     ),
     fits_spectrum_order: int = Field(
@@ -1062,7 +1065,7 @@ def skysim_impl(
         "L", description="Default band for JimBeam entries that omit an explicit model/CSV."
     ),
     beam_pa_step: float = Field(
-        1.0, description="Spacing (degrees) of the parallactic-angle grid the beam is sampled on."
+        1.0, gt=0, description="Spacing (degrees) of the parallactic-angle grid the beam is sampled on."
     ),
     beam_grid_max_gib: float = Field(
         4.0,
@@ -1113,7 +1116,7 @@ def skysim_impl(
         "on long baselines -- but only the per-visibility (ASCII, WSClean and FITS "
         "--predict-backend dft) paths can carry it, and the FITS gridder backends warn and predict "
         "unsmeared. 'subsample' additionally smears the gridder backends by averaging whole "
-        "predictions over sub-times and sub-frequencies (a ~1%% method; cost multiplies with the "
+        "predictions over sub-times and sub-frequencies (a ~1% method; cost multiplies with the "
         "sub-sample counts, chosen automatically and capped by --smearing-subsamples), while the "
         "per-visibility paths keep the analytic factor. 'none' predicts a monochromatic, "
         "instantaneous model everywhere.",
@@ -1126,14 +1129,15 @@ def skysim_impl(
         "No effect for other --smearing modes.",
         json_schema_extra={"param_meta": {"abbreviation": "sss"}},
     ),
-    field_id: int = Field(0, description="Field ID.", json_schema_extra={"param_meta": {"abbreviation": "fi"}}),
+    field_id: int = Field(0, ge=0, description="Field ID.", json_schema_extra={"param_meta": {"abbreviation": "fi"}}),
     spw_id: int = Field(
         0,
+        ge=0,
         description="Data description to predict (a DATA_DESC_ID), which selects the spectral window and "
         "polarization through the DATA_DESCRIPTION table. On the usual MS, where DATA_DESC_ID n maps to "
         "SPECTRAL_WINDOW n, this is the SPW ID.",
     ),
-    sefd: float | None = Field(None, description="Add noise using this SEFD value."),
+    sefd: float | None = Field(None, gt=0, description="Add noise using this SEFD value."),
     seed_noise: int | None = Field(
         None,
         description="Random seed for the thermal noise. Omit for a non-reproducible run. The "

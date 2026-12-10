@@ -410,7 +410,18 @@ class ASCIISkymodel:
     def __post_init__(self):
         self.source_schema_file = self.source_schema_file or DEFAULT_SOURCE_SCHEMA
         schema = load_yaml(self.source_schema_file)
-        self.schema = ASCIISourceSchema(**schema)
+        # A fragment (just the entries being renamed) used to fail as a bare TypeError
+        # ("unexpected keyword argument 'stokes_i'"), which says nothing about the fix.
+        hint = (
+            "A source schema is a full copy of the built-in source_schema.yaml, with top-level "
+            "'info:' and 'parameters:' keys; change the 'alias' of the fields you want to rename."
+        )
+        if not isinstance(schema, dict) or "parameters" not in schema:
+            raise SkymodelSchemaError(f"{self.source_schema_file} is not a source schema. {hint}")
+        try:
+            self.schema = ASCIISourceSchema(**schema)
+        except TypeError as exc:
+            raise SkymodelSchemaError(f"{self.source_schema_file}: {exc}. {hint}") from exc
         sources = []
 
         # make a dummy source for some book keeping

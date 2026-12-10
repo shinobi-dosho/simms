@@ -65,7 +65,8 @@ to both subcommands:
 .. code-block:: console
 
     $ simms --ms obs.ms --chain \
-        telsim --telescope kat-7 --startfreq 900MHz --dfreq 1MHz --nchan 64 \
+        telsim --telescope kat-7 --direction "J2000,0h24m20s,-30d12m33s" \
+            --startfreq 900MHz --dfreq 1MHz --nchan 64 \
         skysim --ascii-sky skymodel.txt --column DATA
 
 The order of options around the positional MS argument is flexible; the
@@ -73,7 +74,8 @@ following is equivalent:
 
 .. code-block:: console
 
-    $ simms telsim obs.ms --telescope kat-7 --startfreq 900MHz --dfreq 1MHz --nchan 64
+    $ simms telsim obs.ms --telescope kat-7 --direction "J2000,0h24m20s,-30d12m33s" \
+        --startfreq 900MHz --dfreq 1MHz --nchan 64
 
 4. Add noise
 ------------

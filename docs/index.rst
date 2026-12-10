@@ -12,7 +12,8 @@ simms
 
 .. code-block:: console
 
-    $ simms telsim --telescope kat-7 --startfreq 900MHz --dfreq 1MHz --nchan 64 obs.ms
+    $ simms telsim --telescope kat-7 --direction "J2000,0h24m20s,-30d12m33s" \
+        --startfreq 900MHz --dfreq 1MHz --nchan 64 obs.ms
     $ simms skysim --ascii-sky skymodel.txt --column DATA obs.ms
 
 Or chain both steps in one invocation:
@@ -20,7 +21,8 @@ Or chain both steps in one invocation:
 .. code-block:: console
 
     $ simms --ms obs.ms --chain \
-        telsim --telescope kat-7 --startfreq 900MHz --dfreq 1MHz --nchan 64 \
+        telsim --telescope kat-7 --direction "J2000,0h24m20s,-30d12m33s" \
+            --startfreq 900MHz --dfreq 1MHz --nchan 64 \
         skysim --ascii-sky skymodel.txt --column DATA
 
 .. toctree::

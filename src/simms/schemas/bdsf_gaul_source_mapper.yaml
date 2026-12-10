@@ -1,4 +1,4 @@
-info: "Mapper for PyBDSF GAUL sources: maps GAUL catalogue columns to the simms sky model schema using the 'alias' fields. Use with the --source-schema option of simms skysim."
+info: "Mapper for PyBDSF GAUL sources: maps GAUL catalogue columns to the simms sky model schema using the 'alias' fields. Use with --ascii-species bdsf_gaul (or pass this file to --source-schema)."
 
 catalogue_format: pybdsf
 
@@ -42,7 +42,7 @@ parameters:
     units: Jy
     ptype: flux
   emaj:
-    info: Major axis; default units
+    info: Major axis; default units [deg]
     alias: DC_Maj
     units: deg
     ptype: angle
@@ -52,12 +52,12 @@ parameters:
     units: deg
     ptype: angle
   pa:
-    info: Position angle; default units
+    info: Position angle; default units [deg]
     alias: DC_PA
     units: deg
     ptype: angle
   cont_reffreq:
-    info: Continuum reference frequency; default units
+    info: Continuum reference frequency; default units [Hz]
     alias: null
     units: Hz
     ptype: frequency
@@ -83,7 +83,7 @@ parameters:
     units: Hz
     ptype: frequency
   line_width:
-    info: Line FWHM in the observed frame; default units
+    info: Line FWHM in the observed frame; default units [Hz]
     alias: null
     units: Hz
     ptype: frequency
@@ -100,7 +100,7 @@ parameters:
     units: null
     ptype: number
   transient_start:
-    info: Beginning of transient event relative to observation start; default units
+    info: Beginning of transient event relative to observation start; default units [s]
     alias: null
     units: s
     ptype: time
@@ -110,7 +110,7 @@ parameters:
     units: s
     ptype: time
   transient_ingress:  
-    info: Duration of ingress; default units
+    info: Duration of ingress; default units [s]
     alias: null
     units: s
     ptype: time

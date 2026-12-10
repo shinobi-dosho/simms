@@ -1,7 +1,7 @@
-info: These are the default parameter names and units for simms skymodel specifcation. But you can use your 
-      own specifcation by setting the 'alias' field of the relevant parameter, then parsing your modified file 
-      to the '--source-schema' option of the 'simms skysim' command. The units given via the 'units' field must
-      folow the 'astropy.units' naming convention.
+info: These are the default parameter names and units for the simms sky model specification. You can use your
+      own column names by copying this whole file, setting the 'alias' field of the relevant parameters, then
+      passing your modified file to the '--source-schema' option of the 'simms skysim' command. The units given
+      via the 'units' field must follow the 'astropy.units' naming convention.
 
 parameters:
   name:
@@ -86,12 +86,12 @@ parameters:
     units: deg
     ptype: angle
   pa:
-    info: Position angle; default units
+    info: Position angle; default units [deg]
     alias: null
     units: deg
     ptype: angle
   cont_reffreq:
-    info: Continuum reference frequency; default units
+    info: Continuum reference frequency; default units [Hz]
     alias: null
     units: Hz
     ptype: frequency
@@ -117,7 +117,7 @@ parameters:
     units: Hz
     ptype: frequency
   line_width:
-    info: Line FWHM in the observed frame; default units
+    info: Line FWHM in the observed frame; default units [Hz]
     alias: null
     units: Hz
     ptype: frequency
@@ -134,7 +134,7 @@ parameters:
     units: null
     ptype: number
   transient_start:
-    info: Beginning of transient event relative to observation start; default units
+    info: Beginning of transient event relative to observation start; default units [s]
     alias: null
     units: s
     ptype: time
@@ -144,7 +144,7 @@ parameters:
     units: s
     ptype: time
   transient_ingress:  
-    info: Duration of ingress; default units
+    info: Duration of ingress; default units [s]
     alias: null
     units: s
     ptype: time
