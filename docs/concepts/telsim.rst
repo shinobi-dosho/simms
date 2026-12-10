@@ -105,8 +105,10 @@ The noise level can be specified in three ways:
 - ``--tsys-over-eta`` -- :math:`T_\mathrm{sys}/\eta`, converted to SEFD using
   the dish area from the layout.
 - ``--sensitivity-file`` -- a file with per-frequency ``freq``, ``tsys``,
-  ``sefd`` or ``tsys_over_eta`` columns. ``--smooth`` (``polyn`` or ``spline``)
-  and ``--fit-order`` control how the per-channel SEFDs are interpolated.
+  ``sefd`` or ``tsys_over_eta`` columns. By default the per-channel SEFDs are
+  interpolated linearly between the tabulated frequencies. ``--smooth polyn``
+  fits a polynomial of degree ``--fit-order`` instead; ``--smooth spline`` fits
+  a smoothing spline, with ``--fit-order`` as its smoothing factor.
 
 Elevation limits
 ----------------

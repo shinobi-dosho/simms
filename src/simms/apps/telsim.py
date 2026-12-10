@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -230,13 +231,14 @@ def telsim_impl(
         description="A list of start frequency, end frequency, and number of channels, e.g. startfreq,endfreq,nchan.",
         json_schema_extra={"param_meta": {"abbreviation": "fr"}},
     ),
-    smooth: str | None = Field(
+    smooth: Literal["polyn", "spline"] | None = Field(
         None,
-        description="SEFD fitting option when a sensitivity file is given: 'polyn' or 'spline'.",
+        description="How to fit a --sensitivity-file's SEFDs across the MS channels: 'polyn' (needs "
+        "--fit-order) or 'spline'. Unset interpolates linearly between the tabulated frequencies.",
     ),
     fit_order: int | None = Field(
         None,
-        description="Fitting order used when approximating the MS-frequency SEFDs.",
+        description="Polynomial degree for --smooth polyn; smoothing factor for --smooth spline.",
         json_schema_extra={"param_meta": {"abbreviation": "fo"}},
     ),
     log_level: str = Field("INFO", description="Logging verbosity."),
