@@ -1162,3 +1162,48 @@ def test_mosaic_fits_cube_combines_pb_squared_per_plane(wide):
     primary_beam.runit(_opts("apply", ms=wide.ms, pointing_centre=centres, fits_sky=cube, output=mosaic))
     expected = np.sqrt(0.5 * (individual[0] ** 2 + individual[1] ** 2))
     np.testing.assert_allclose(fits.getdata(mosaic), expected, rtol=2e-5, atol=2e-7)
+
+
+def test_apply_refuses_a_native_pybdsf_catalogue(fx):
+    """Rewriting a native PyBDSF table as a #format one overwrote DEC and left fluxes unscaled."""
+    from simms import SCHEMADIR
+
+    native = os.path.join(os.path.dirname(__file__), "fixtures", "pybdsf-1.14.1-native.gaul")
+    output = fx.random_named_file(suffix=".gaul")
+    with pytest.raises(RuntimeError, match="native PyBDSF catalogue"):
+        primary_beam.runit(
+            _opts(
+                "apply",
+                ms=fx.ms,
+                ascii_sky=native,
+                source_schema=os.path.join(SCHEMADIR, "bdsf_gaul_source_mapper.yaml"),
+                output=output,
+            )
+        )
+    assert os.path.getsize(output) == 0  # nothing written
+
+
+def test_apply_rewrites_a_header_that_follows_a_preamble(fx):
+    """A PyBDSF-mapped #format table may sit after comment lines; the header is not line 0."""
+    from simms import SCHEMADIR
+    from simms.skymodel.ascii_skies import ASCIISkymodel
+
+    schema = os.path.join(SCHEMADIR, "bdsf_gaul_source_mapper.yaml")
+    sky = fx.random_named_file(suffix=".txt")
+    with open(sky, "w") as fh:
+        fh.write("# exported from PyBDSF, then trimmed\n# second preamble line\n")
+        fh.write("#format: Source_id RA DEC Total_flux\n")
+        fh.write("A 15.0 -31.0 5.0\n")  # at the phase centre (1h0m0s, -31deg)
+        fh.write("B 15.0 -31.5 3.0\n")  # 0.5 deg off
+    apparent = fx.random_named_file(suffix=".txt")
+    primary_beam.runit(_opts("apply", ms=fx.ms, ascii_sky=sky, source_schema=schema, output=apparent))
+
+    with open(apparent) as fh:
+        lines = fh.read().splitlines()
+    assert lines[:2] == ["# exported from PyBDSF, then trimmed", "# second preamble line"]
+    assert lines[2].startswith("#format: Source_id RA DEC Total_flux")
+    model = {s.name: s for s in ASCIISkymodel(apparent, source_schema_file=schema).sources}
+    assert model["A"].dec == pytest.approx(np.deg2rad(-31.0))
+    assert model["B"].dec == pytest.approx(np.deg2rad(-31.5))
+    assert model["A"].stokes_i == pytest.approx(5.0, rel=1e-3)
+    assert model["B"].stokes_i < 3.0  # attenuated off axis
