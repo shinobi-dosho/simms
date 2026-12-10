@@ -128,10 +128,10 @@ the simulation with an existing column, which defaults to ``--column`` itself:
     $ simms skysim --ascii-sky skymodel.txt --column DATA --mode add visdata.ms
 
     # subtract the sky model from DATA, writing the residual to CORRECTED_DATA
-    $ simms skysim --ascii-sky skymodel.txt --ic DATA --column CORRECTED_DATA \
+    $ simms skysim --ascii-sky skymodel.txt -ic DATA --column CORRECTED_DATA \
         --mode subtract visdata.ms
 
-``--ic``/``--input-column`` names the column to combine with when it is not
+``-ic``/``--input-column`` names the column to combine with when it is not
 ``--column``; it must already exist. Every mode still needs something to
 simulate -- a sky model, ``--sefd``, or both.
 
