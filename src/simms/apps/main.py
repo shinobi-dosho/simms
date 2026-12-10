@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import logging
 import os
+import sys
 
 import click
 
@@ -8,6 +10,41 @@ from simms import BIN, __version__
 from simms.apps import primary_beam, skysim, telsim
 from simms.apps.schema import build_options
 from simms.exceptions import SimmsError
+
+# The loggers simms writes to: one per subcommand, plus the ``simms.*`` module loggers.
+_LOGGER_NAMES = (BIN.telsim, BIN.skysim, BIN.primary_beam, "simms")
+_LOG_FORMAT = "%(asctime)s-%(name)s-%(levelname)-8s| %(message)s"
+
+
+def _configure_logging(level: str) -> None:
+    """Send simms' log records to stderr at ``level``, for the command-line entry point only.
+
+    Under Stimela Ninja the workflow runner owns logging, so the step functions must not
+    install handlers of their own (that would print every record twice). The plain CLI has
+    no runner, and without this nothing but WARNING and above ever reached the terminal,
+    via logging's last-resort handler, whatever ``--log-level`` said. The handler is
+    replaced rather than added on each call, so invoking ``cli`` repeatedly in one process
+    (as the tests do) neither duplicates output nor writes to a stale ``sys.stderr``.
+    """
+    _reset_logging()
+    handler = logging.StreamHandler(sys.stderr)
+    handler.setFormatter(logging.Formatter(_LOG_FORMAT))
+    handler._simms_cli = True
+    for name in _LOGGER_NAMES:
+        logger = logging.getLogger(name)
+        logger.addHandler(handler)
+        logger.setLevel(getattr(logging, level.upper()))
+
+
+def _reset_logging() -> None:
+    """Undo :func:`_configure_logging`, so nothing keeps writing to a stream the CLI has finished with."""
+    for name in _LOGGER_NAMES:
+        logger = logging.getLogger(name)
+        cli_handlers = [h for h in logger.handlers if getattr(h, "_simms_cli", False)]
+        for handler in cli_handlers:
+            logger.removeHandler(handler)
+        if cli_handlers:
+            logger.setLevel(logging.NOTSET)
 
 
 class SimmsCommand(click.Command):
@@ -208,6 +245,8 @@ def cli(ctx, ms, log_level, chain):
 
     ctx.ensure_object(dict)
     ctx.obj["log_level"] = log_level
+    _configure_logging(log_level)
+    ctx.call_on_close(_reset_logging)
     ctx.obj["chain"] = chain
     if chain:
         if ms:
