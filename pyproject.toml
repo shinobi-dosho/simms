@@ -23,7 +23,7 @@ dependencies = [
     # 8.3.3 fixes the `click.edit()` advisory; simms never calls it, but the floor is
     # what a downstream resolver sees, and fitstoolz already requires it.
     "click>=8.3.3,<9.0",
-    "dask-ms[xarray]>=0.2.18,<1.0",
+    "dask-ms[xarray]>=0.2.18,<0.3",
     "ephem>=4.1,<5.0",
     "pydantic>=2.6",
     "pyyaml>=6.0",

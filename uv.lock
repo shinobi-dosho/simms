@@ -2805,7 +2805,7 @@ requires-dist = [
     { name = "astropy" },
     { name = "click", specifier = ">=8.3.3,<9.0" },
     { name = "codex-africanus", extras = ["complete"], specifier = ">=0.3.7,<1.0" },
-    { name = "dask-ms", extras = ["xarray"], specifier = ">=0.2.18,<1.0" },
+    { name = "dask-ms", extras = ["xarray"], specifier = ">=0.2.18,<0.3" },
     { name = "ducc0", specifier = ">=0.41.0" },
     { name = "ephem", specifier = ">=4.1,<5.0" },
     { name = "fitstoolz", specifier = ">=0.2.2" },
