@@ -27,10 +27,48 @@ each is described in full below.
 - The `bdsf_srl` mapper reads the deconvolved `DC_Maj`/`DC_Min`/`DC_PA`; a
   `#format` table using `Maj`/`Min`/`PA` with it is now rejected.
 - `telsim --low-source-limit`/`--high-source-limit` also set `FLAG`.
+- `primary-beam apply`/`correct` fold the beam into each source's spectrum
+  rather than scaling its flux by a band average: fluxes and `cont_coeff_*`
+  change, `apply` may add continuum columns, and `correct` drops a source when
+  the beam falls below `--pb-cutoff` anywhere in the band.
+- The primary beam is centred on `FIELD.REFERENCE_DIR`/`DELAY_DIR` when
+  `POINTING.DIRECTION` is unusable, and each field takes the `POINTING` row of
+  its own time span. Beams change on a rephased or multi-field MS.
+- `primary-beam apply`/`correct` honour `ANTENNA.MOUNT` (a non-alt-az array is
+  no longer averaged over parallactic angle), and an MS without a `MOUNT`
+  column is an error in `primary-beam` and `skysim --primary-beam`.
 - `skysim --seed` is deprecated in favour of `--seed-noise`.
 - simms is released under Apache-2.0; 3.0.2 and earlier remain GPL-3.0-only.
 
 **All changes.**
+
+- CLI: `--help` and the CLI reference show every option's default. An
+  out-of-range value (`--smearing-subsamples 0`, `--beam-pa-step 0`, a negative
+  `--sefd`, `--tsys-over-eta`, `--field-id` or `--spw-id`) is a one-line usage
+  error naming the option, instead of a multi-line pydantic `ValidationError`
+  -- or, for `--beam-pa-step` and `--sefd`, being accepted. `--fits-ref-freq`
+  accepts units (`1.4GHz`) like the other frequency options. `telsim --list`
+  describes each layout instead of printing `---`, `SIMMS_TRACEBACK=0` no
+  longer turns tracebacks on, and the `--rowchunks`, `--column` (telsim) and
+  `--smearing` help no longer misstate what they do.
+
+- A custom `--source-schema` that is only a fragment (the renamed entries)
+  fails with a message saying a schema is a full copy of
+  `source_schema.yaml`, not a bare `TypeError`. The docs example that showed a
+  fragment as the whole file now says to copy the file and how.
+
+- Docs: the quick-start and chain examples set `--direction` (the default
+  phase centre left the sky model ~8 degrees off), `-ic` replaces a
+  non-existent `--ic`, the built-in mapper list includes `bdsf_srl`, and native
+  WSClean files are pointed at `--wsclean-sky` rather than `--ascii-species
+  wsclean`. The schema files' `info` text names the right options and gives
+  every default unit.
+
+- Packaging: PyPI classifiers and keywords (the README's Python-versions badge
+  showed "missing"), a README with installation and a quick start, and
+  absolute links that work on PyPI. The vendored katbeam tables' NOTICE now
+  reproduces katbeam's BSD-3-Clause licence text, as its conditions require,
+  rather than linking to a generic copy.
 
 - `skysim --no-polarisation`: an ASCII model now predicts Stokes I. The
   unpolarised path kept the first correlation of the full brightness matrix,
@@ -391,8 +429,8 @@ each is described in full below.
   terms draw from their own `--seed-gains`, so adding corruptions cannot change
   the noise realisation.
 - Packaging: dropped the `[tool.uv.sources]` GitHub-archive pin for
-  `stimela-ninja` and raised the floor to `>=0.1.0b7` (now the floor of the
-  optional `ninja` extra; see above). The pin originally
+  `stimela-ninja` and raised the floor to `>=0.1.0b7`, later `>=0.1.0` (now the
+  floor of the optional `ninja` extra; see above). The pin originally
   existed for the CASA CI image's lack of a `git` binary, but it was also
   pinning an unreleased feature -- the `ParamMeta.abbreviation` fix
   (stimela-ninja#127) that the short CLI aliases (`-tel`, `-nt`, ...) need,
