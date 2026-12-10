@@ -12,10 +12,51 @@ each is described in full below.
   longer centred half a track before `TIME`.
 - `skysim --mode add/subtract` now reads `--column` when `--input-column` is
   not given, instead of overwriting it.
+- `telsim` writes a different `W` (the old one was wrong; see below). `U` and
+  `V` are unchanged.
+- `skysim` builds the coherency in the MS's feed basis from
+  `POLARIZATION.CORR_TYPE`. A circular MS used to get a linear coherency unless
+  `--pol-basis circular` was given; a `--pol-basis` that contradicts the MS is
+  now an error.
+- `telsim --tsys-over-eta` noise is ~1e26 times larger than before (it is now
+  in Jy, as intended).
 - `skysim --seed` is deprecated in favour of `--seed-noise`.
 - simms is released under Apache-2.0; 3.0.2 and earlier remain GPL-3.0-only.
 
 **All changes.**
+
+- `telsim`: fix the `W` row of the baseline-to-`UVW` rotation, which had the
+  wrong sign on its X and Y terms. It was not orthogonal to `V` (`v.w = sin
+  2*dec`), so `|UVW|` differed from the baseline length -- by up to ~80 m on
+  MeerKAT -- and `W` was unphysical. Any MS written by an earlier `telsim`
+  carries the wrong `W`. It matters most for skysim's default smearing, whose
+  Earth-rotation fringe rate depends on `W`, and for w-projection imaging.
+  `U` and `V` were always right.
+
+- `telsim --tsys-over-eta`: the SEFD derived from it is now in Jy. `2 k
+  (Tsys/eta) / A` is in W m^-2 Hz^-1 and was used as Jy, so the noise came out
+  ~1e26 times too small. A per-antenna dish size (MeerKAT, any heterogeneous
+  layout) also crashed with "truth value of an array ... is ambiguous".
+
+- `skysim`: the polarisation basis of an ASCII or FITS model comes from the
+  MS's `POLARIZATION.CORR_TYPE`, not from `--pol-basis`, which defaulted to
+  `linear` whatever the MS said. On a circular MS that wrote the linear
+  coherency (`I + Q` into `RR`) without warning, and the circular-basis fix
+  below only took effect if `--pol-basis circular` was also given. The option
+  now defaults to unset; it fills in for an MS whose `CORR_TYPE` does not
+  identify the feeds (Stokes or mixed codes) and is an error when it
+  contradicts it.
+
+- CLI: `--log-level` works again. Logging was left to the Ninja runner, so once
+  Ninja became optional the plain CLI printed no INFO or DEBUG record at all,
+  whatever the level, and warnings came out unformatted. Records now go to
+  stderr as `<time>-<command>-<LEVEL> | <message>`, as in 3.0.2.
+
+- Dependencies: cap `dask-ms` below 0.3. dask-ms 0.3.0 moves table writes onto
+  an alpha `arcae` release, and a fresh install that resolved it failed on the
+  first `telsim` write (`ArrowInvalid: Number of data dimensions 2 does not
+  match number of column dimensions 3`). CI's wheel-install check now installs
+  with plain pip, as users do. Also released as 3.0.3.
 
 - `skysim`: fix ASCII sky models on circular-correlation MSs (`RR, RL, LR,
   LL`). Q, U and V reached the brightness matrix as U, V and Q respectively,
