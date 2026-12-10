@@ -365,3 +365,41 @@ def check_circle_or_ellipse(u, v):
         "is_ellipse": is_ellipse,
         "is_line": is_line,
     }
+
+
+def _uvw_and_baselines(ms):
+    from casacore.tables import table
+
+    with table(ms, ack=False) as t:
+        uvw, a1, a2, time = (t.getcol(c) for c in ("UVW", "ANTENNA1", "ANTENNA2", "TIME"))
+    with table(f"{ms}::ANTENNA", ack=False) as t:
+        pos = t.getcol("POSITION")
+    return uvw, pos[a2] - pos[a1], a1, a2, time
+
+
+def test_uvw_length_equals_baseline_length(params):
+    """(u, v, w) is a rotation of the ITRF baseline, so it preserves its length.
+
+    The w row used to have the wrong sign on its X and Y terms, which left it
+    non-orthogonal to v and |uvw| off by tens of metres on a 185 m array.
+    """
+    uvw, baselines, *_ = _uvw_and_baselines(params.ms)
+    np.testing.assert_allclose(np.linalg.norm(uvw, axis=1), np.linalg.norm(baselines, axis=1), rtol=0, atol=1e-6)
+
+
+def test_uvw_tracks_earth_rotation_as_smearing_assumes(params):
+    """Rotating one dump's uvw by Earth rotation gives the next dump's, as telsim wrote it.
+
+    This is the model both smearing paths use (the analytic fringe rate is its
+    derivative), so it ties telsim's geometry to skysim's smearing.
+    """
+    from simms.skymodel.smearing import SubsampleSmearing
+
+    uvw, _, a1, a2, time = _uvw_and_baselines(params.ms)
+    dec0 = SkyCoord(params.direction[1], params.direction[2]).dec.rad
+    sub = SubsampleSmearing.from_ms(np.array([1e6]), dec0, 2, 2)
+    times = np.unique(time)
+    first, last = time == times[0], time == times[-1]
+    assert np.array_equal(a1[first], a1[last]) and np.array_equal(a2[first], a2[last])
+    np.testing.assert_allclose(sub.rotate_uvw(uvw[first], times[-1] - times[0]), uvw[last], rtol=0, atol=1e-4)
+

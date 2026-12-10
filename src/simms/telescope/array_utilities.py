@@ -301,13 +301,16 @@ class Array:
         h0 = sample_times.sidereal_time("mean", longitude=0 * u.deg).to_value("rad") - ra0
         source_elevations = self.get_source_elevation(latitude, dec0, h0 + self.lon0)
 
-        # Transformation matrix
+        # ITRF baseline -> (u, v, w) (Thompson, Moran & Swenson eq. 4.1). The rows are
+        # orthonormal: w points at the phase centre, so |uvw| equals the baseline length.
+        # The w row used to carry the wrong sign on its X and Y terms, which made it
+        # non-orthogonal to v (v.w = sin 2*dec) and gave a wrong fringe rate to smearing.
         dec = np.ones(ntimes) * dec0
         transform_matrix = np.array(
             [
                 [np.sin(h0), np.cos(h0), np.zeros(ntimes)],
                 [-np.sin(dec) * np.cos(h0), np.sin(dec) * np.sin(h0), np.cos(dec)],
-                [-np.cos(dec) * np.cos(h0), np.cos(dec) * np.sin(h0), np.sin(dec)],
+                [np.cos(dec) * np.cos(h0), -np.cos(dec) * np.sin(h0), np.sin(dec)],
             ]
         )
 
