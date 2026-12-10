@@ -534,8 +534,14 @@ def _beam_axis_radians(column) -> np.ndarray:
 
 
 def _jy_per_pixel(cube: np.ndarray, fds: FitsData, pixel_area: float) -> np.ndarray:
-    """Convert the image to Jy/pixel, using the beam table when BUNIT is Jy/beam."""
-    if fds.data_units == "Jy/beam":
+    """Convert the image to Jy/pixel, using the beam table when BUNIT is Jy/beam.
+
+    BUNIT is matched without regard to case or spaces: FITS writers spell it ``JY/BEAM``
+    (AIPS, CASA exports) as often as ``Jy/beam``, and an exact match read the former as
+    Jy/pixel, over-predicting by the number of pixels per beam.
+    """
+    unit = (fds.data_units or "").replace(" ", "").lower()
+    if unit == "jy/beam":
         if fds.beam_table is None:
             log.warning("FITS sky model is in Jy/beam but carries no beam information. Assuming Jy/pixel.")
             return cube
@@ -545,9 +551,9 @@ def _jy_per_pixel(cube: np.ndarray, fds: FitsData, pixel_area: float) -> np.ndar
         pixels_per_beam = beam_area / pixel_area
         return cube / pixels_per_beam[np.newaxis, np.newaxis, np.newaxis, :]
 
-    if fds.data_units == "":
+    if unit == "":
         log.warning("FITS sky model has no BUNIT. Assuming Jy/pixel.")
-    elif fds.data_units not in ("Jy", "Jy/pixel"):
+    elif unit not in ("jy", "jy/pixel", "jy/pix"):
         log.warning(f"FITS sky model has unknown BUNIT='{fds.data_units}'. Assuming Jy/pixel.")
     return cube
 

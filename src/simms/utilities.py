@@ -82,8 +82,11 @@ def radec2lm(ra0: float, dec0: float, ra: float | np.ndarray, dec: float | np.nd
 def get_noise(sefds: list | float, dtime: int, dfreq: float):
     """
     This function computes the noise given an SEFD/s.
-    """
 
+    ``dfreq`` may be negative (a downward spectral window); the noise depends only on
+    its magnitude.
+    """
+    dfreq = abs(dfreq)
     if isinstance(sefds, int | float):
         noise = sefds / np.sqrt(2 * dfreq * dtime)
         return noise

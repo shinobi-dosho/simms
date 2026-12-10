@@ -20,10 +20,61 @@ each is described in full below.
   now an error.
 - `telsim --tsys-over-eta` noise is ~1e26 times larger than before (it is now
   in Jy, as intended).
+- `skysim --no-polarisation` predicts Stokes I from a polarised catalogue (it
+  predicted `I + Q`, or `I + V` on a circular MS).
+- `--spw-id` is a `DATA_DESC_ID` everywhere. Nothing changes on an MS where
+  `DATA_DESC_ID` n points at `SPECTRAL_WINDOW` n, as every `telsim` MS does.
+- The `bdsf_srl` mapper reads the deconvolved `DC_Maj`/`DC_Min`/`DC_PA`; a
+  `#format` table using `Maj`/`Min`/`PA` with it is now rejected.
+- `telsim --low-source-limit`/`--high-source-limit` also set `FLAG`.
 - `skysim --seed` is deprecated in favour of `--seed-noise`.
 - simms is released under Apache-2.0; 3.0.2 and earlier remain GPL-3.0-only.
 
 **All changes.**
+
+- `skysim --no-polarisation`: an ASCII model now predicts Stokes I. The
+  unpolarised path kept the first correlation of the full brightness matrix,
+  `XX = I + Q` (or `RR = I + V`), as its "Stokes I", so a polarised catalogue
+  was mispredicted; the test's reference RIME made the same slip, so neither
+  caught it.
+
+- `--spw-id` is a `DATA_DESC_ID` on every path, with its spectral window and
+  polarization resolved through `DATA_DESCRIPTION` (the `--aterm-config` path,
+  the thermal noise and `primary-beam` already did this). skysim's other paths
+  took the n-th `DATA_DESC_ID` partition present for the field, frequencies from
+  `SPECTRAL_WINDOW` row n and correlations from `POLARIZATION` row 0, so where
+  `DATA_DESC_ID` and `SPECTRAL_WINDOW` differ the model was predicted at another
+  window's frequencies and written onto these rows. `primary-beam apply` and
+  `correct` had the same partition and frequency indexing.
+
+- `skysim --sefd` and `telsim --sefd` on a spectral window with a negative
+  `CHAN_WIDTH` (which `telsim --dfreq` accepts) wrote NaN in every visibility;
+  the noise now uses the channel width's magnitude.
+
+- `primary-beam apply`/`correct` refuse a native PyBDSF catalogue, which they
+  rewrote as if its header were a `#format` line 0: the continuum columns
+  overwrote `DEC` and the following columns, and no flux was scaled. Use
+  `skysim --primary-beam` with such a catalogue. A `#format` table whose header
+  follows a comment preamble (allowed with the PyBDSF mappers) is now rewritten
+  at its header line rather than line 0.
+
+- FITS sky models: `BUNIT` is matched without regard to case or spaces, so
+  `JY/BEAM` (as AIPS and many exports write it) is converted from Jy/beam
+  instead of being read as Jy/pixel and over-predicted by the number of pixels
+  per beam.
+
+- `telsim --low-source-limit`/`--high-source-limit` set `FLAG` (every channel
+  and correlation) as well as `FLAG_ROW`; imagers read `FLAG`, so the
+  "flagged" rows were still used. A limit of 0 (the horizon) now applies.
+
+- `telsim --sensitivity-file` works without `--smooth`, interpolating the
+  SEFDs linearly between the tabulated frequencies; it used to fail with
+  `UnboundLocalError`. `--smooth` only accepts `polyn` or `spline`, and `polyn`
+  without `--fit-order` is a clear error rather than a `TypeError`.
+
+- The `bdsf_srl` mapper maps the deconvolved `DC_Maj`/`DC_Min`/`DC_PA`, like
+  `bdsf_gaul`. The measured `Maj`/`Min`/`PA` include the restoring beam, which
+  imaging the predicted visibilities then applied a second time.
 
 - `telsim`: fix the `W` row of the baseline-to-`UVW` rotation, which had the
   wrong sign on its X and Y terms. It was not orthogonal to `V` (`v.w = sin

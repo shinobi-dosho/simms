@@ -231,9 +231,8 @@ def _resolve_pol_basis(codes, requested):
 class _BeamContext:
     """Everything needed to attach a primary beam to a prepared sky."""
 
-    def __init__(self, opts, ms, msds, ra0, dec0, ncorr):
+    def __init__(self, opts, ms, msds, ra0, dec0, ncorr, corr_type):
         ant_ds = xds_from_table(f"{ms}::ANTENNA")[0]
-        pol_ds = xds_from_table(f"{ms}::POLARIZATION")[0]
         # A Cattery/DDFacet heterogeneous-beam json types antennas by raw ANTENNA.NAME (its
         # own convention, exact/regex/cmd::default); simms' own beam-config YAML instead
         # groups by the TELESCOPE_NAME-column label. Detect which by the config file's extension.
@@ -258,14 +257,13 @@ class _BeamContext:
                 "with parallactic angle cannot be determined. Add the column (MSv2 requires "
                 "it) with the mount of each antenna, e.g. 'ALT-AZ'."
             )
-        type_keys, mount, pos, t0, t1, interval, corr_type = dask.compute(
+        type_keys, mount, pos, t0, t1, interval = dask.compute(
             ant_ds[typing_col].data,
             ant_ds.MOUNT.data,
             ant_ds.POSITION.data,
             msds.TIME.data.min(),
             msds.TIME.data.max(),
             msds.INTERVAL.data[0],
-            pol_ds.CORR_TYPE.data[0],
         )
         self.basis = _corr_basis(list(np.asarray(corr_type).ravel()))
         self.full_jones = opts.beam_jones == "full"
@@ -489,9 +487,13 @@ def runit(opts):
         taql_where=f"FIELD_ID=={opts.field_id}",
     )
 
+    # --spw-id is a DATA_DESC_ID: MS rows are keyed by it, and its SPECTRAL_WINDOW and
+    # POLARIZATION rows are resolved through DATA_DESCRIPTION below. It used to pick the
+    # n-th DDID partition present for the field, read frequencies from SPECTRAL_WINDOW
+    # row n and correlations from POLARIZATION row 0 -- three different rows whenever
+    # DDID != SPW or a field skips a DDID, so the model was predicted at another
+    # window's frequencies and written onto these rows.
     def selected(datasets):
-        if not aterm_config:
-            return datasets[opts.spw_id]
         for dataset in datasets:
             if dataset.attrs.get("DATA_DESC_ID") == opts.spw_id:
                 return dataset
@@ -511,33 +513,21 @@ def runit(opts):
     vis_noise = vis_noise_from_sefd_and_ms(ms, opts.sefd, opts.spw_id, opts.field_id) if opts.sefd else 0
 
     field_ds = xds_from_table(f"{ms}::FIELD")[0]
-    polarization_id = 0
-    if aterm_config:
-        # Selected cells may have different array lengths from unused table rows;
-        # a rectangular dask array cannot represent those variable-shaped columns.
-        with table(f"{ms}::DATA_DESCRIPTION", ack=False) as dd:
-            spectral_window_id = int(dd.getcell("SPECTRAL_WINDOW_ID", int(opts.spw_id)))
-            polarization_id = int(dd.getcell("POLARIZATION_ID", int(opts.spw_id)))
-        with table(f"{ms}::SPECTRAL_WINDOW", ack=False) as spw:
-            freqs = np.asarray(spw.getcell("CHAN_FREQ", spectral_window_id), dtype=np.float64)
-            chan_width = np.asarray(spw.getcell("CHAN_WIDTH", spectral_window_id), dtype=np.float64)
-        radec0 = field_ds.PHASE_DIR.data[opts.field_id].compute()
-    else:
-        spw_ds = xds_from_table(f"{ms}::SPECTRAL_WINDOW")[0]
-        radec0, freqs, chan_width = dask.compute(
-            field_ds.PHASE_DIR.data[opts.field_id],
-            spw_ds.CHAN_FREQ.data[opts.spw_id],
-            spw_ds.CHAN_WIDTH.data[opts.spw_id],
-        )
+    # Cells are read one at a time: rows of a multi-SPW MS may differ in length, which a
+    # rectangular dask array of the whole column cannot represent.
+    with table(f"{ms}::DATA_DESCRIPTION", ack=False) as dd:
+        spectral_window_id = int(dd.getcell("SPECTRAL_WINDOW_ID", int(opts.spw_id)))
+        polarization_id = int(dd.getcell("POLARIZATION_ID", int(opts.spw_id)))
+    with table(f"{ms}::SPECTRAL_WINDOW", ack=False) as spw:
+        freqs = np.asarray(spw.getcell("CHAN_FREQ", spectral_window_id), dtype=np.float64)
+        chan_width = np.asarray(spw.getcell("CHAN_WIDTH", spectral_window_id), dtype=np.float64)
+    radec0 = field_ds.PHASE_DIR.data[opts.field_id].compute()
     dfreq = chan_width[0]
     ra0, dec0 = radec0[0][0], radec0[0][1]
     ncorr = msds.DATA.data.shape[-1]
     vis_dtype = msds.DATA.data.dtype
-    if aterm_config:
-        with table(f"{ms}::POLARIZATION", ack=False) as pol:
-            corr_type = np.asarray(pol.getcell("CORR_TYPE", polarization_id)).ravel()
-    else:
-        corr_type = np.asarray(xds_from_table(f"{ms}::POLARIZATION")[0].CORR_TYPE.data[0].compute()).ravel()
+    with table(f"{ms}::POLARIZATION", ack=False) as pol:
+        corr_type = np.asarray(pol.getcell("CORR_TYPE", polarization_id)).ravel()
     linear_basis = _resolve_pol_basis(corr_type, opts.pol_basis) == "linear"
 
     # The corruption spec is loaded and validated up front, even when there is nothing
@@ -593,7 +583,7 @@ def runit(opts):
         # Validate even a noise-only invocation before scheduling any MS writes.
         beam_ctx = _ScreenContext(opts, ms, ra0, dec0)
     else:
-        beam_ctx = _BeamContext(opts, ms, msds, ra0, dec0, ncorr) if opts.primary_beam and has_sky else None
+        beam_ctx = _BeamContext(opts, ms, msds, ra0, dec0, ncorr, corr_type) if opts.primary_beam and has_sky else None
 
     # Primary-beam handling for the FITS-image path. The default ('aterm') applies exact
     # per-antenna a-terms; diagonal per-feed beams cannot represent circular correlations,
@@ -1139,8 +1129,9 @@ def skysim_impl(
     field_id: int = Field(0, description="Field ID.", json_schema_extra={"param_meta": {"abbreviation": "fi"}}),
     spw_id: int = Field(
         0,
-        description="Spectral Window ID. With --aterm-config, this is a DATA_DESC_ID selecting "
-        "its spectral window and polarization.",
+        description="Data description to predict (a DATA_DESC_ID), which selects the spectral window and "
+        "polarization through the DATA_DESCRIPTION table. On the usual MS, where DATA_DESC_ID n maps to "
+        "SPECTRAL_WINDOW n, this is the SPW ID.",
     ),
     sefd: float | None = Field(None, description="Add noise using this SEFD value."),
     seed_noise: int | None = Field(

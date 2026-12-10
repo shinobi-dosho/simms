@@ -420,6 +420,10 @@ class ASCIISkymodel:
         with open(self.skymodel_file) as stdr:
             lines = list(stdr)
         header_index, header, native, reference_frequency = self._read_header(lines)
+        # Where the header is, and whether it is a native PyBDSF one, for code that edits
+        # the file in place (primary-beam apply/correct) rather than re-reading it.
+        self.header_index = header_index
+        self.native = native
         unknown = [key for key in header if key not in alias_to_field]
         if unknown and not native:
             raise ASCIISkymodelError(

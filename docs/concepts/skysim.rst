@@ -445,8 +445,12 @@ Selecting a field or spectral window
 --------------------------------------
 
 ``--field-id`` and ``--spw-id`` select one field and one spectral window from a
-multi-field or multi-SPW MS. Defaults are ``0``. ``skysim`` runs one field/SPW
-at a time; repeat the command with different IDs if you need several.
+multi-field or multi-SPW MS. Defaults are ``0``. ``--spw-id`` is a
+``DATA_DESC_ID``: it selects the rows to predict, and their spectral window and
+polarization are looked up in the ``DATA_DESCRIPTION`` table. On the usual MS,
+where ``DATA_DESC_ID`` *n* points at ``SPECTRAL_WINDOW`` *n* (every MS ``telsim``
+writes), this is simply the SPW ID. ``skysim`` runs one field/SPW at a time;
+repeat the command with different IDs if you need several.
 
 Chunking large MSs
 -------------------

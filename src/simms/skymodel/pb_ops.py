@@ -35,13 +35,25 @@ log = logging.getLogger(BIN.primary_beam)
 def _observation(ms, field_id=0, spw_id=0, pointing_centre=None):
     """Read the geometry an averaged beam needs from an MS (for the given field/spw)."""
     import dask
+    from casacore.tables import table
     from daskms import xds_from_ms, xds_from_table
 
     from simms.skymodel.beams import array_lonlat, is_altaz_mount, read_pointing_centre, warn_unknown_mounts
 
     ant = xds_from_table(f"{ms}::ANTENNA")[0]
-    spw = xds_from_table(f"{ms}::SPECTRAL_WINDOW")[0]
-    msds = xds_from_ms(ms, group_cols=["DATA_DESC_ID"], taql_where=f"FIELD_ID=={int(field_id)}")[int(spw_id)]
+    # spw_id is a DATA_DESC_ID (as --spw-id's help says): select its rows by that ID, and
+    # its frequencies through DATA_DESCRIPTION. Indexing the partitions and SPECTRAL_WINDOW
+    # by position picked other rows whenever DDID != SPW or the field skips a DDID.
+    partitions = xds_from_ms(
+        ms, group_cols=["DATA_DESC_ID"], taql_where=f"FIELD_ID=={int(field_id)} && DATA_DESC_ID=={int(spw_id)}"
+    )
+    if not partitions:
+        raise RuntimeError(f"{ms} has no rows for FIELD_ID {field_id} and DATA_DESC_ID {spw_id}.")
+    msds = partitions[0]
+    with table(f"{ms}::DATA_DESCRIPTION", ack=False) as dd:
+        spectral_window_id = int(dd.getcell("SPECTRAL_WINDOW_ID", int(spw_id)))
+    with table(f"{ms}::SPECTRAL_WINDOW", ack=False) as spw:
+        chan_freq = np.asarray(spw.getcell("CHAN_FREQ", spectral_window_id), dtype=np.float64)
     if "MOUNT" not in ant:
         # Whether the beam rotates with parallactic angle is metadata, not something to
         # guess from: assuming alt-az smears a fixed beam, assuming fixed freezes a
@@ -51,13 +63,12 @@ def _observation(ms, field_id=0, spw_id=0, pointing_centre=None):
             f"rotates with parallactic angle cannot be determined. Add the column (MSv2 "
             f"requires it) with the mount of each antenna, e.g. 'ALT-AZ'."
         )
-    pos, mount, t0, t1, interval, chan_freq = dask.compute(
+    pos, mount, t0, t1, interval = dask.compute(
         ant.POSITION.data,
         ant.MOUNT.data,
         msds.TIME.data.min(),
         msds.TIME.data.max(),
         msds.INTERVAL.data[0],
-        spw.CHAN_FREQ.data[int(spw_id)],
     )
     lon, lat = array_lonlat(pos)
     # One representative beam is applied to the whole array here, so one mount decides
@@ -673,7 +684,7 @@ def _ascii_columns(lines, sky, order=None):
     """
     from simms.skymodel.ascii_skies import ASCIISource
 
-    cols = lines[0].replace("#format:", "").strip().split(sky.delimiter)
+    cols = lines[sky.header_index].strip().removeprefix("#format:").strip().split(sky.delimiter)
     alias_to_field = ASCIISource(sky.schema).alias_to_field_mapper()
     fields_by_col = [alias_to_field.get(col, col) for col in cols]
     field_to_alias = {field: alias for alias, field in alias_to_field.items()}
@@ -718,6 +729,15 @@ def apply_correct_ascii(opts, invert):
     observations = _observations(opts)
     # ASCIISkymodel falls back to the built-in source schema when source_schema is unset
     sky = ASCIISkymodel(opts.ascii_sky, delimiter=opts.ascii_delimiter, source_schema_file=opts.source_schema)
+    if sky.native:
+        # A native PyBDSF table keeps its reference frequency in the preamble and its
+        # spectrum in Spec_Indx, so the continuum columns this rewrite adds have no place
+        # in it; editing it as a #format table overwrote DEC and left the fluxes unscaled.
+        raise RuntimeError(
+            f"{opts.ascii_sky} is a native PyBDSF catalogue, which primary-beam apply/correct "
+            "cannot rewrite. Predict from it with skysim --primary-beam instead, which applies "
+            "the beam per channel."
+        )
 
     def source_directions(obs):
         lm = np.array([radec2lm(obs["ra0"], obs["dec0"], s.ra, s.dec) for s in sky.sources])
@@ -740,7 +760,7 @@ def apply_correct_ascii(opts, invert):
     refit = order >= 1 and _schema_supports_continuum(sky, order)
     if refit:
         header, fields_by_col, added = _ascii_columns(lines, sky, order)
-        lines[0] = header
+        lines[sky.header_index] = header
     else:
         _, fields_by_col, added = _ascii_columns(lines, sky)
         if order >= 1:

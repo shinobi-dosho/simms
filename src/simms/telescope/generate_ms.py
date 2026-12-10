@@ -408,7 +408,7 @@ def create_ms(
             def freqs_hz(freqs):
                 freqs_hz = []
                 for i in np.array(freqs).flatten():
-                    freqs_hz.append(parse_frequency(i, "frequencies for SEFD"))
+                    freqs_hz.append(parse_frequency(i, "sensitivity-file"))
                 return freqs_hz
 
             x = freqs_hz(noise_freqs)
@@ -417,17 +417,30 @@ def create_ms(
             ms_freqs = freqs_hz(freqs)
 
             if smooth == "polyn":
+                if fit_order is None:
+                    raise ValueError("--smooth polyn needs --fit-order (the polynomial degree).")
                 fit_parms = np.polyfit(x, y, fit_order)
                 fit_func = np.poly1d(fit_parms)
             elif smooth == "spline":
                 sorted_x, sorted_y = zip(*sorted(zip(x, y, strict=True)), strict=True)
+                # --fit-order is the spline smoothing factor here; unset is scipy's default.
                 fit_parms = interpolate.splrep(sorted_x, sorted_y, s=fit_order)
 
                 def fit_func(freqs):
                     return interpolate.splev(freqs, fit_parms, der=0)
+            elif smooth is None:
+                # Without --smooth, interpolate linearly between the tabulated points (and
+                # hold the end values outside them). It used to fail with UnboundLocalError.
+                order = np.argsort(x)
+                sorted_x, sorted_y = np.asarray(x)[order], np.asarray(y, dtype=float)[order]
+
+                def fit_func(freqs):
+                    return np.interp(freqs, sorted_x, sorted_y)
+            else:
+                raise ValueError(f"Unknown --smooth {smooth!r}: use 'polyn' or 'spline'.")
 
             sefd_chan = fit_func(ms_freqs)
-            noise_chan = sefd_chan / np.sqrt(2 * dfreq * dtime)
+            noise_chan = sefd_chan / np.sqrt(2 * abs(dfreq) * dtime)
             if len(noise_chan.shape) > 1:
                 noise_chan = noise_chan[0]
             noisy_data = da.array(dummy_data * noise_chan[None, :, None], like=data).rechunk(chunks=data.chunks)
@@ -451,13 +464,21 @@ def create_ms(
 
     flag_row = np.zeros(num_rows, dtype=bool)
 
-    if low_source_limit:
+    # `is not None`, not truthiness: a 0-degree limit (the horizon) is a real limit.
+    if low_source_limit is not None:
         flag_row |= expanded_src_elevations < low_source_limit
 
-    if high_source_limit:
+    if high_source_limit is not None:
         flag_row |= expanded_src_elevations > high_source_limit
 
-    ds["FLAG_ROW"] = (("row",), da.from_array(flag_row, chunks=num_row_chunks))
+    flag_row_da = da.from_array(flag_row, chunks=num_row_chunks)
+    ds["FLAG_ROW"] = (("row",), flag_row_da)
+    if flag_row.any():
+        # Imagers and calibrators read FLAG, not FLAG_ROW, so a row flagged only in
+        # FLAG_ROW was still used. Flag every channel and correlation of those rows too.
+        flag = flag | flag_row_da[:, None, None]
+        ds["FLAG"] = (("row", "chan", "corr"), flag)
+        ds["FLAG_CATEGORY"] = (("row", "flagcat", "chan", "corr"), flag[:, None, :, :])
 
     main_table = daskms.Dataset(ds, coords={"ROWID": ("row", da.arange(num_rows))})
 
