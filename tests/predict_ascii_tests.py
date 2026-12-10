@@ -67,7 +67,9 @@ def brute_force_vis(sources, uvw, freqs, ncorr, polarisation, linear_basis):
         else:
             corrs = [i_ + v_, q_ + 1j * u_, q_ - 1j * u_, i_ - v_]
         if not polarisation:
-            corrs = [corrs[0], 0, 0, corrs[0]]
+            # Stokes I only: I on both parallel hands. (This used to be corrs[0], i.e.
+            # I + Q or I + V, the same mistake the kernel made, so neither caught it.)
+            corrs = [i_, 0, 0, i_]
         selection = [0, 3] if ncorr == 2 else [0, 1, 2, 3]
 
         for row in range(uvw.shape[0]):

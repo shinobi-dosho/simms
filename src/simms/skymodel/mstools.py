@@ -131,7 +131,9 @@ def vis_noise_from_sefd_and_ms(ms: str, sefd: float, spw_id: int = 0, field_id: 
     dt = msds.EXPOSURE.data[0]
     # Reduce to a plain float here. A lazy dask scalar would otherwise be carried
     # into every predict task, where evaluating it re-opens the MS.
-    noise_vis = float((sefd / np.sqrt(2 * dt * df)).compute())
+    # A spectral window may run downwards in frequency (negative CHAN_WIDTH); the noise
+    # depends on the bandwidth, not its sign, and a negative one made every sample NaN.
+    noise_vis = float((sefd / np.sqrt(2 * dt * abs(df))).compute())
     return noise_vis
 
 
@@ -415,7 +417,11 @@ def prepare_skymodel(
                 axis_minor / (1.0 if axis_major == 0.0 else axis_major),
             )
 
-        bmat[i] = source.get_brightness_matrix(freqs, ncorr, linear_basis=linear_basis)[:nspec]
+        # Unpolarised: build Stokes I alone (Q = U = V = 0), so correlation 0 is I. Slicing
+        # a full-Stokes matrix kept XX = I + Q (or RR = I + V) as the "Stokes I" spectrum.
+        bmat[i] = source.get_brightness_matrix(freqs, ncorr, linear_basis=linear_basis, full_stokes=polarisation)[
+            :nspec
+        ]
 
         if source.is_transient:
             lightcurve[i] = source.get_lightcurve(unique_times)
