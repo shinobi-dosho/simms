@@ -99,6 +99,7 @@ def primary_beam_impl(
     ),
     beam_pa_step: float = Field(
         1.0,
+        gt=0,
         description="Parallactic-angle sampling step (degrees) for the time-averaged beam or WSClean a-term export.",
     ),
     fits_format: Literal["simms", "cattery", "wsclean"] = Field(
@@ -183,11 +184,13 @@ def primary_beam_impl(
     pb_cutoff: float = Field(0.1, description="In correct mode, blank (NaN) where the beam is below this level."),
     field_id: int = Field(
         0,
+        ge=0,
         description="FIELD_ID whose pointing and time span define the beam (apply/correct or WSClean to-fits).",
         json_schema_extra={"param_meta": {"abbreviation": "fi"}},
     ),
     spw_id: int = Field(
         0,
+        ge=0,
         description="Spectral-window selection (DATA_DESC_ID) defining beam frequencies "
         "(apply/correct or WSClean to-fits).",
     ),

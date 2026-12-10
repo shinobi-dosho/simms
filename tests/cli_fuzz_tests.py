@@ -437,3 +437,65 @@ def test_cli_logging_is_removed_when_the_command_ends(runner, tmp_path):
     assert run(runner, ["-ll", "debug", *args, str(tmp_path / "x.ms")]).exit_code == 0
     for name in ("telsim", "skysim", "primary-beam", "simms"):
         assert not [h for h in logging.getLogger(name).handlers if getattr(h, "_simms_cli", False)]
+
+
+# --------------------------------------------------------------------------------------
+# Option validation, defaults and helpers
+# --------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "args, flag",
+    [
+        (["skysim", "--smearing-subsamples", "0"], "--smearing-subsamples"),
+        (["skysim", "--beam-pa-step", "0"], "--beam-pa-step"),
+        (["skysim", "--sefd", "-5"], "--sefd"),
+        (["skysim", "--field-id", "-1"], "--field-id"),
+        (["telsim", "-tel", "meerkat", "--tsys-over-eta", "-1"], "--tsys-over-eta"),
+        (["primary-beam", "--beam-pa-step", "-1"], "--beam-pa-step"),
+    ],
+)
+def test_out_of_range_options_are_one_line_usage_errors(runner, small_ms, args, flag):
+    """Pydantic constraint failures used to print the model's multi-line ValidationError."""
+    positional = "apply" if args[0] == "primary-beam" else small_ms
+    result = run(runner, [*args, positional])
+    assert result.exit_code == 2, result.output  # click's usage-error exit code
+    assert f"{flag}: Input should be greater than" in result.output
+    assert "ValidationError" not in result.output and "pydantic" not in result.output
+
+
+@pytest.mark.parametrize("args", [["skysim", "--field-id", "5"], ["skysim", "--spw-id", "3"]])
+def test_ids_the_ms_does_not_have_are_reported_cleanly(runner, small_ms, args, tmp_path):
+    sky = tmp_path / "sky.txt"
+    sky.write_text("#format: name ra dec stokes_i\nS 0deg -30deg 1.0\n")
+    result = run(runner, [*args, "--ascii-sky", str(sky), small_ms])
+    assert result.exit_code != 0
+    assert "No rows selected" in result.output and "IndexError" not in result.output
+
+
+def test_help_shows_defaults(runner):
+    out = run(runner, ["telsim", "--help"]).output
+    assert "[default: 10]" in out  # --ntime
+    assert "[default: J2000,1h0m0s,-31d0m0s]" in " ".join(out.split())  # --direction, wrapped
+
+
+def test_telsim_list_describes_every_layout(runner):
+    out = run(runner, ["telsim", "--list"]).output
+    assert "---" not in out
+    assert "meerkat: " in out and "kat-7: " in out
+
+
+@pytest.mark.parametrize("value, shows", [("1", True), ("0", False), ("false", False), ("", False)])
+def test_simms_traceback_zero_means_off(runner, missing, small_ms, monkeypatch, value, shows):
+    monkeypatch.setenv("SIMMS_TRACEBACK", value)
+    exception = run(runner, ["skysim", "-as", missing, small_ms]).exception
+    assert isinstance(exception, FileNotFoundError) is shows
+
+
+def test_fits_ref_freq_accepts_units():
+    from simms.apps import skysim
+
+    assert skysim.inputs_model(ms="x.ms", fits_ref_freq="1.4GHz").fits_ref_freq == "1.4GHz"
+    from simms.telescope.generate_ms import parse_frequency
+
+    assert parse_frequency("1.4GHz", "fits-ref-freq") == pytest.approx(1.4e9)

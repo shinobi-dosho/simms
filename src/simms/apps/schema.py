@@ -39,7 +39,8 @@ def build_options(model):
         leaves = _leaves(field.annotation)
         multiple = _is_list(field.annotation)
         flag = "--" + name.replace("_", "-")
-        kwargs = dict(required=field.is_required(), help=field.description)
+        # show_default: --help and the generated CLI reference (sphinx-click) list defaults.
+        kwargs = dict(required=field.is_required(), help=field.description, show_default=True)
         if bool in leaves and not multiple:
             flag += "/--no-" + name.replace("_", "-")
             kwargs.update(is_flag=True, default=bool(default))

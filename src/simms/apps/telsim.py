@@ -24,14 +24,15 @@ def print_data_database(ctx, param, value):
     if value is False:
         return
 
+    # Layouts are plain dicts (getattr on them always fell back to " --- ").
     for key, val in layouts.SIMMS_TELESCOPES.items():
-        info = getattr(val, "info", " --- ")
-        if not getattr(val, "issubarray", False):
-            print(f"{key}: {info.strip()}")
-            subarrays = getattr(val, "subarray", [])
-            if subarrays:
-                subarray_string = ", ".join(subarrays)
-                print(f"  Subarrays: {subarray_string}")
+        info = str(val.get("info") or f"{len(val.get('antnames', []))} antennas").strip()
+        if val.get("issubarray"):
+            info += " (subarray)"
+        print(f"{key}: {info}")
+        subarrays = val.get("subarray") or []
+        if subarrays:
+            print(f"  Subarrays: {', '.join(subarrays)}")
     raise SystemExit()
 
 
@@ -197,17 +198,19 @@ def telsim_impl(
     nworkers: int = Field(4, description="Number of workers (one per CPU)."),
     rowchunks: int = Field(
         50000,
-        description="Number of chunks to divide the data into; more chunks improves computation speed.",
+        description="Rows per chunk when writing the MS: smaller chunks use less memory per task.",
         json_schema_extra={"param_meta": {"abbreviation": "rc"}},
     ),
     column: str = Field(
         "MODEL_DATA",
-        description="The column in which to corrupt the visibilities with noise.",
+        description="Column that receives the thermal noise when --sefd, --tsys-over-eta or "
+        "--sensitivity-file is given. Note the default differs from skysim's (DATA).",
         json_schema_extra={"param_meta": {"abbreviation": "col"}},
     ),
-    sefd: float | None = Field(None, description="Antenna SEFD (one value for all frequencies)."),
+    sefd: float | None = Field(None, gt=0, description="Antenna SEFD (one value for all frequencies)."),
     tsys_over_eta: float | None = Field(
         None,
+        gt=0,
         description="Antenna system temperature over aperture efficiency (one value for all frequencies).",
         json_schema_extra={"param_meta": {"abbreviation": "tos"}},
     ),

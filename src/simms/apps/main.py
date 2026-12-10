@@ -5,6 +5,7 @@ import os
 import sys
 
 import click
+import pydantic
 
 from simms import BIN, __version__
 from simms.apps import primary_beam, skysim, telsim
@@ -131,7 +132,9 @@ class SimmsGroup(click.Group):
             # would be reported as a failure.
             raise
         except Exception as exc:
-            if ctx.params.get("log_level") == "DEBUG" or os.environ.get("SIMMS_TRACEBACK"):
+            # SIMMS_TRACEBACK=0 (or empty/false/no) means off: any non-empty value used to count.
+            traceback_env = os.environ.get("SIMMS_TRACEBACK", "").strip().lower()
+            if ctx.params.get("log_level") == "DEBUG" or traceback_env not in ("", "0", "false", "no", "off"):
                 raise
             # simms' own errors describe the input and read fine alone; anything else keeps
             # its type, which is the only clue left once the traceback is gone.
@@ -198,7 +201,16 @@ def _make_command(module, *, positional, chained, extra_options=()):
         kwargs["log_level"] = ctx.obj["log_level"]
         if chained and ctx.obj["chain"]:
             kwargs["ms"] = ctx.obj["ms"]
-        validated = module.inputs_model(**kwargs)
+        try:
+            validated = module.inputs_model(**kwargs)
+        except pydantic.ValidationError as exc:
+            # One line per bad option, named as the user typed it, instead of pydantic's
+            # multi-line dump with the internal model name and a docs URL.
+            problems = "; ".join(
+                f"--{str(err['loc'][0]).replace('_', '-')}: {err['msg']}" if err["loc"] else err["msg"]
+                for err in exc.errors()
+            )
+            raise click.UsageError(problems, ctx=ctx) from exc
         return func(**{name: getattr(validated, name) for name in module.inputs_model.model_fields})
 
     cls = RemoveMSIfChained if chained else SimmsCommand
