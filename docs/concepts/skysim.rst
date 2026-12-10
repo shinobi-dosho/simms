@@ -431,11 +431,15 @@ Polarisation and polarisation basis
 -------------------------------------
 
 ``--polarisation`` (default true) simulates all available Stokes parameters;
-``--no-polarisation`` restricts the prediction to Stokes I. ``--pol-basis``
-chooses ``linear`` (default) or ``circular`` for the simulated coherency. Note
-that beams build the brightness in the linear feed basis internally, so a
-circular MS with a beam still carries the physics correctly once the basis
-transform is folded into the Jones.
+``--no-polarisation`` restricts the prediction to Stokes I. The coherency is
+built in the MS's feed basis, read from ``POLARIZATION.CORR_TYPE``: linear for
+``XX``/``XY``/``YX``/``YY``, circular for ``RR``/``RL``/``LR``/``LL``.
+``--pol-basis linear|circular`` is only needed for an MS whose ``CORR_TYPE``
+does not identify the feeds (Stokes or mixed codes; simms otherwise warns and
+assumes linear). A ``--pol-basis`` that contradicts ``CORR_TYPE`` is an error.
+Beams build the brightness in the linear feed basis internally, so a circular
+MS with a beam still carries the physics correctly once the basis transform is
+folded into the Jones.
 
 Selecting a field or spectral window
 --------------------------------------

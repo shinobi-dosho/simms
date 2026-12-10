@@ -41,7 +41,7 @@ def skysim_opts(ms, ascii_sky=None, column="DATA", **overrides):
         "spw_id": 0,
         "sefd": None,
         "polarisation": False,
-        "pol_basis": "linear",
+        "pol_basis": None,
         "chan_chunks": None,
         "source_schema": None,
         "ascii_species": None,
