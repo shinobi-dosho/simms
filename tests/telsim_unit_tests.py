@@ -403,3 +403,10 @@ def test_uvw_tracks_earth_rotation_as_smearing_assumes(params):
     assert np.array_equal(a1[first], a1[last]) and np.array_equal(a2[first], a2[last])
     np.testing.assert_allclose(sub.rotate_uvw(uvw[first], times[-1] - times[0]), uvw[last], rtol=0, atol=1e-4)
 
+
+def test_sefd_from_tsys_over_eta_is_in_jansky():
+    # 2 k (32 K) / (pi (25 m)^2 / 4) = 1.80e-24 W m^-2 Hz^-1 = 180 Jy (VLBA-like dish).
+    sefd = array_utilities.sefd_from_tsys_over_eta(32.0, 25.0)
+    assert np.isclose(sefd, 2 * 1.380649e-23 * 32.0 / (np.pi * 25.0**2 / 4) * 1e26)
+    assert 175 < sefd < 185
+    np.testing.assert_allclose(array_utilities.sefd_from_tsys_over_eta([32.0, 64.0], [25.0, 25.0]), [sefd, 2 * sefd])
