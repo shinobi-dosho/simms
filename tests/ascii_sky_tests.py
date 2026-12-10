@@ -656,3 +656,13 @@ def test_pybdsf_schema_with_polarisation(params):
     assert pytest.approx(src.stokes_q, abs=1e-12) == 0.1
     assert pytest.approx(src.stokes_u, abs=1e-12) == 0.05
     assert pytest.approx(src.stokes_v, abs=1e-12) == 0.01
+
+
+def test_a_schema_fragment_says_what_a_schema_needs(params):
+    """Just the renamed entries used to fail as a bare TypeError ('unexpected keyword argument')."""
+    from simms.exceptions import SkymodelSchemaError
+
+    fragment = params.write_temp_file("stokes_i:\n  info: Stokes I\n  alias: flux\n  units: Jy\n  ptype: flux\n")
+    sky = params.write_temp_file("#format: name ra dec flux\nS 0.0 -30.0 1.0\n")
+    with pytest.raises(SkymodelSchemaError, match=r"full copy of the built-in source_schema\.yaml"):
+        ASCIISkymodel(sky, source_schema_file=fragment)
