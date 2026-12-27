@@ -29,7 +29,7 @@ else:
     for module, name in ((telsim, "telsim"), (skysim, "skysim"), (primary_beam, "primary_beam")):
         assert getattr(module, name).step.inputs_model
     subprocess.run(
-        [str(Path(sys.executable).with_name("ninja")), "run", "simms.apps.telsim:telsim", "--help"], check=True
+        [str(Path(sys.executable).with_name("sninja")), "run", "simms.apps.telsim:telsim", "--help"], check=True
     )
 
 cli = str(Path(sys.executable).with_name("simms"))

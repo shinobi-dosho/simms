@@ -64,7 +64,7 @@ To use the Python steps in Ninja recipes or dosho, install the ``ninja`` extra:
 .. code-block:: console
 
     $ uv pip install 'simms[ninja]'
-    $ ninja run simms.apps.telsim:telsim --help
+    $ sninja run simms.apps.telsim:telsim --help
 
 The existing ``simms.apps.telsim:telsim``, ``simms.apps.skysim:skysim`` and
 ``simms.apps.primary_beam:primary_beam`` targets remain available. Accessing one
