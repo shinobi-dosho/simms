@@ -18,18 +18,18 @@ assert not Path(simms.__file__).resolve().is_relative_to(checkout), simms.__file
 if kind == "base":
     assert importlib.util.find_spec("shinobi") is None, "Base install unexpectedly provides shinobi"
     try:
-        importlib.metadata.distribution("stimela-ninja")
+        importlib.metadata.distribution("sninja")
     except importlib.metadata.PackageNotFoundError:
         pass
     else:
-        raise AssertionError("Base install unexpectedly requires stimela-ninja (check fitstoolz#30)")
+        raise AssertionError("Base install unexpectedly requires sninja (check fitstoolz#30)")
 else:
-    importlib.metadata.distribution("stimela-ninja")
+    importlib.metadata.distribution("sninja")
 
     for module, name in ((telsim, "telsim"), (skysim, "skysim"), (primary_beam, "primary_beam")):
         assert getattr(module, name).step.inputs_model
     subprocess.run(
-        [str(Path(sys.executable).with_name("ninja")), "run", "simms.apps.telsim:telsim", "--help"], check=True
+        [str(Path(sys.executable).with_name("sninja")), "run", "simms.apps.telsim:telsim", "--help"], check=True
     )
 
 cli = str(Path(sys.executable).with_name("simms"))
