@@ -2872,7 +2872,7 @@ wheels = [
 
 [[package]]
 name = "sninja"
-version = "1.0.0b1"
+version = "1.0.0b2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
@@ -2883,9 +2883,9 @@ dependencies = [
     { name = "pyyaml" },
     { name = "rich" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/92/a0/b022e0c678baca51f8c9d4c1a18fc1f60f88024d38001d78a68022302f94/sninja-1.0.0b1.tar.gz", hash = "sha256:7b00fd47b2a08e71b9e934f11f7d3cb7113aabad3fe974d2f7bf83c68da6bac8", size = 601040, upload-time = "2026-12-27T09:37:42.627Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/09/f6/c481cd75ba01ef5cb30e9f941dd67c6e36841c9487e372aef2018780bc52/sninja-1.0.0b2.tar.gz", hash = "sha256:312b2670848a43730b7fdd4946edb89ffc28f9c30382839fd600d08472713241", size = 609911, upload-time = "2026-12-27T15:28:11.212Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/fd/3e/38524749a408fc96d23837aba7dc23a65d9cb352594d6a63341347229d50/sninja-1.0.0b1-py3-none-any.whl", hash = "sha256:76c2091bf2047aefffd7fc20215d5b5263d52543851d11f25838b7eb422aa82b", size = 631719, upload-time = "2026-12-27T09:37:41.048Z" },
+    { url = "https://files.pythonhosted.org/packages/35/7f/e98e6bebe13e7f7e5dfcdf995eb9631905e0100ebe5365228300fb6c5fc4/sninja-1.0.0b2-py3-none-any.whl", hash = "sha256:8a24f4492d4cf21f48947242c1fb817ab370c1beb9da52a7baab3c8b2139fa08", size = 641272, upload-time = "2026-12-27T15:28:09.746Z" },
 ]
 
 [[package]]
